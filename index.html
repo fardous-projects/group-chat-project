@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>🌏 গ্রুপ চ্যাট — UI V2.5.0</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b7a75">
+<meta name="application-version" content="2.5.0">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1a1d21;--mut:#6b7480;--pri:#0b7a75;--me:#d6f2ef;--bd:#e2e6ea}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2226;--tx:#eceff1;--mut:#98a2ab;--pri:#2bb3ab;--me:#1d4744;--bd:#2c3238}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:system-ui,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;background:var(--card)}
+.box{margin:auto;width:min(360px,92%);display:flex;flex-direction:column;gap:10px;text-align:center}
+input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+button{background:var(--pri);color:#fff;border:0;cursor:pointer}button.alt{background:none;color:var(--pri)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--pri);color:#fff}
+header button{background:none;padding:4px 8px}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--bg);align-self:flex-start;overflow-wrap:anywhere}
+.m.me{background:var(--me);align-self:flex-end}
+.m small{display:block;color:var(--mut);font-size:.75rem}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd)}form input{flex:1}
+.err{color:#d33;min-height:1.2em}
+.hero{position:relative;flex:1;min-height:0;overflow:hidden;background:#0b7a75}
+.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ov{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding-bottom:24px;color:#fff;background:linear-gradient(transparent 40%,rgba(0,0,0,.55))}
+.ov h1{margin:0;font-size:1.5rem}.logo{font-size:56px;line-height:1}
+.logo.dark{font-size:48px}
+button.line{background:none;color:var(--pri);border:1.5px solid var(--pri)}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+header>:first-child{justify-self:start}header>:last-child{justify-self:end}
+.list,.pane{flex:1;overflow-y:auto}.pane{padding:12px 16px}.pane h3{margin:16px 0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--bd);cursor:pointer}
+.pane .row{padding:8px 0;cursor:default}.list .row{justify-content:flex-start}
+.list .row>div:last-child{min-width:0}.list small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:44px;height:44px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.inline{display:flex;gap:8px}.inline input{flex:1}.empty{padding:24px;text-align:center;color:var(--mut)}
+body{display:flex;flex-direction:column}#app{height:auto;flex:1;min-height:0;width:100%;margin:0 auto}
+.demo{background:#fff3c4;color:#5c4400;font-size:12px;text-align:center;padding:4px 8px}
+.vfail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;opacity:.35}
+.page{flex:1;overflow-y:auto;display:flex}.page .box{padding:20px 0}
+.lbl{text-align:left;font-size:.8rem;color:var(--mut);margin-bottom:-6px}
+.card{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.card small{color:var(--mut);overflow-wrap:anywhere}
+.badge{align-self:flex-start;font-size:.75rem;padding:2px 10px;border-radius:10px}
+.badge.ok{background:#d7f5e3;color:#14663a}.badge.bad{background:#fde0e0;color:#a02020}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{padding:6px 12px}.acts button.alt{border:1px solid var(--bd)}
+nav{display:flex;border-top:1px solid var(--bd);background:var(--card)}
+.tab{flex:1;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:0}
+.tab span{font-size:20px}.tab small{font-size:.7rem}.tab.on{color:var(--pri)}
+.hero2{display:flex;gap:14px;align-items:center;padding:16px;border-radius:14px;background:var(--pri);color:#fff;margin-bottom:12px}
+.hero2 h2{margin:0}.hero2 small{opacity:.85}.av.big{width:72px;height:72px;font-size:30px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.tile{background:var(--bg);color:var(--tx);border:1px solid var(--bd);padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px}.tile span{font-size:26px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.kv small{color:var(--mut)}.kv span{text-align:right;overflow-wrap:anywhere}
+.alert{background:#fff3c4;color:#5c4400;border-radius:10px;padding:10px;cursor:pointer}
+.clock{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;padding:14px;border-radius:14px;background:linear-gradient(135deg,#0b3d3a,#0b7a75);color:#fff;margin-bottom:12px}
+.clock svg{flex:none}.dg{flex:1;min-width:150px;text-align:center}
+.tm{font-size:1.8rem;font-weight:600;letter-spacing:.5px}.ap{opacity:.8;margin:2px 0 8px}.dt{font-size:.95rem}
+
+/* ===== Premium UI Design System V1.0 ===== */
+:root{
+  color-scheme:light dark;
+  --bg:#f4f7f8;
+  --card:#ffffff;
+  --tx:#17212b;
+  --mut:#667581;
+  --pri:#087d76;
+  --pri-deep:#064e4a;
+  --pri-soft:#e5f4f2;
+  --me:#dff3ef;
+  --bd:#e5ecef;
+  --danger:#c62828;
+  --shadow:0 8px 24px rgba(19,48,54,.07);
+  --shadow-soft:0 3px 12px rgba(19,48,54,.05);
+  --radius-card:18px;
+  --radius-control:13px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#10191b;--card:#182326;--tx:#edf4f3;--mut:#a3b2b2;
+    --pri:#39b7aa;--pri-deep:#173f3c;--pri-soft:#203c3a;
+    --me:#214440;--bd:#2a3b3d;--danger:#ff7777;
+    --shadow:0 8px 24px rgba(0,0,0,.22);
+    --shadow-soft:0 3px 12px rgba(0,0,0,.18);
+  }
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Noto Sans Bengali",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--bg);color:var(--tx);line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+#app{
+  max-width:520px;min-height:100dvh;height:auto;flex:1;
+  background:var(--card);box-shadow:0 0 40px rgba(17,45,48,.06);
+  overflow:hidden;
+}
+button,input{font:inherit}
+button{
+  min-height:44px;border-radius:var(--radius-control);
+  padding:11px 16px;font-weight:650;letter-spacing:.05px;
+  background:linear-gradient(135deg,var(--pri),#0a6c66);
+  box-shadow:0 4px 10px rgba(8,125,118,.15);
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+button:active{transform:scale(.985)}
+button:focus-visible,input:focus-visible{
+  outline:3px solid rgba(8,125,118,.25);outline-offset:2px;
+}
+button.alt{background:transparent;color:var(--pri);box-shadow:none}
+button.line{background:transparent;color:var(--pri);border:1px solid var(--pri);box-shadow:none}
+input{
+  min-height:48px;border-radius:var(--radius-control);
+  border:1px solid var(--bd);background:var(--bg);
+  padding:12px 14px;transition:border-color .15s ease,box-shadow .15s ease;
+}
+input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(8,125,118,.09);outline:0}
+input::placeholder{color:var(--mut);opacity:.8}
+header{
+  min-height:58px;padding:10px 16px;
+  background:var(--card);color:var(--tx);
+  border-bottom:1px solid var(--bd);
+  box-shadow:0 2px 8px rgba(20,40,45,.025);
+  position:relative;z-index:2;
+}
+header b{font-size:16px;font-weight:750;letter-spacing:-.2px}
+header button{min-height:36px;padding:5px 10px;background:var(--pri-soft);color:var(--pri);box-shadow:none}
+.page{padding:16px 0}
+.page .box,.box{gap:12px}
+.page .box{width:min(420px,90%);padding:24px 0}
+.logo{filter:drop-shadow(0 8px 18px rgba(0,0,0,.12))}
+.hero{
+  min-height:310px;flex:1.1;
+  background:linear-gradient(145deg,#064e4a,#087d76 60%,#31a99e);
+}
+.hero video{filter:saturate(.88)}
+.ov{
+  padding:30px 22px 28px;
+  background:linear-gradient(180deg,rgba(4,35,33,.04) 15%,rgba(4,35,33,.76) 100%);
+  text-align:center;
+}
+.ov h1{font-size:clamp(24px,6vw,30px);font-weight:800;letter-spacing:-.5px}
+.ov .logo{font-size:64px;margin-bottom:4px}
+#app>.box{width:min(420px,90%);padding:20px 0 30px}
+#app>.box button{width:100%}
+.demo{background:#fff4cf;color:#604b0b;border-bottom:1px solid #f1dfa0;font-weight:600;padding:7px 10px}
+.list,.pane{padding:14px 16px;overscroll-behavior:contain}
+.pane h3{font-size:16px;font-weight:750;margin:20px 0 10px}
+.row{
+  padding:13px 4px;border-bottom:1px solid var(--bd);
+  min-height:66px;transition:background .15s ease;
+}
+.list .row{padding:12px 10px;border-radius:14px;border:1px solid var(--bd);margin-bottom:9px}
+.list .row:active{background:var(--bg)}
+.av{width:46px;height:46px;font-weight:750;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.av.big{width:76px;height:76px;border:3px solid rgba(255,255,255,.32);box-shadow:0 5px 16px rgba(0,0,0,.12)}
+.card{
+  border:1px solid var(--bd);border-radius:16px;padding:14px;
+  background:var(--card);box-shadow:var(--shadow-soft);gap:9px;margin-bottom:10px;
+}
+.badge{font-weight:700;border-radius:999px;padding:4px 11px}
+.acts{gap:7px}
+.acts button{min-height:36px;border-radius:10px;padding:6px 12px;font-size:13px}
+nav{
+  min-height:66px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--bd);box-shadow:0 -5px 18px rgba(20,40,45,.035);
+  position:sticky;bottom:0;z-index:3;
+}
+.tab{min-height:52px;padding:6px;border-radius:12px;box-shadow:none;font-weight:600}
+.tab span{font-size:21px;line-height:1.2}
+.tab small{font-size:11px;font-weight:650}
+.tab.on{background:var(--pri-soft);color:var(--pri)}
+.hero2{
+  border-radius:20px;padding:18px;margin-bottom:14px;
+  background:linear-gradient(125deg,var(--pri-deep),var(--pri));
+  box-shadow:0 9px 22px rgba(8,125,118,.16);
+}
+.hero2 h2{font-size:21px;font-weight:800;letter-spacing:-.3px}
+.grid2{gap:11px;margin:14px 0}
+.tile{
+  min-height:108px;border-radius:17px;padding:16px 10px;
+  background:var(--bg);border:1px solid var(--bd);
+  box-shadow:var(--shadow-soft);transition:transform .15s ease,border-color .15s ease;
+}
+.tile:active{transform:scale(.98)}
+.tile span{font-size:27px}
+.tile b{font-size:13px}
+.clock{border-radius:20px;box-shadow:var(--shadow);padding:16px}
+.tm{font-size:29px;font-weight:800;font-variant-numeric:tabular-nums}
+.dt{font-size:13px}
+.kv{padding:13px 0}
+.kv small{font-size:13px}
+.kv span{font-size:14px;font-weight:600}
+.alert{border:1px solid #f0dfa4;box-shadow:var(--shadow-soft);font-weight:650;line-height:1.55}
+.lbl{font-size:13px;font-weight:650;color:var(--mut);margin:2px 0 -5px}
+.err{font-size:13px;font-weight:600;color:var(--danger)}
+.empty{line-height:1.7}
+#msgs{padding:16px 13px;gap:10px;background:var(--bg)}
+.m{max-width:84%;padding:10px 13px;border-radius:16px 16px 16px 5px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--shadow-soft);line-height:1.55}
+.m.me{border-radius:16px 16px 5px 16px;background:var(--me);border-color:transparent}
+.m small{font-size:11px;font-weight:650;margin-bottom:3px}
+form{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd);align-items:center}
+form input{min-width:0;background:var(--bg)}
+form button{min-width:72px}
+.vfail{color:#fff}
+@media(min-width:600px){
+  body{padding:18px 0}
+  #app{min-height:calc(100dvh - 36px);border-radius:22px}
+}
+@media(max-width:380px){
+  .pane,.list{padding-left:12px;padding-right:12px}
+  .hero2{padding:14px}
+  .grid2{gap:8px}
+  .tile{min-height:96px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+
+/* ===== Phase 03.2 — Welcome & Authentication UI ===== */
+.auth-shell{width:min(430px,90%);margin:auto;padding:22px 0 30px;display:flex;flex-direction:column;gap:15px;text-align:left}
+.auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;margin:2px 0 5px}
+.auth-mark{width:66px;height:66px;border-radius:22px;display:grid;place-items:center;font-size:35px;color:#fff;background:linear-gradient(145deg,#064e4a,#0b9b8e);box-shadow:0 12px 25px rgba(8,125,118,.22)}
+.auth-brand h1,.auth-brand h2{margin:5px 0 0;font-size:24px;font-weight:850;letter-spacing:-.4px;color:var(--tx)}
+.auth-brand p{margin:0;color:var(--mut);font-size:13px;line-height:1.7}
+.auth-card{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:19px;box-shadow:var(--shadow)}
+.auth-title{font-size:21px;font-weight:800;margin:0 0 3px;letter-spacing:-.3px}
+.auth-subtitle{font-size:13px;color:var(--mut);line-height:1.7;margin:0 0 15px}
+.auth-fields{display:flex;flex-direction:column;gap:11px}
+.auth-field{display:flex;flex-direction:column;gap:6px;text-align:left}
+.auth-field .lbl{margin:0;color:var(--tx);font-size:13px;font-weight:700}
+.auth-field input{width:100%;background:var(--bg);min-height:49px}
+.auth-field input[type=date]{min-height:49px}
+.auth-actions{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.auth-actions button{width:100%}
+.auth-link{background:transparent!important;box-shadow:none!important;color:var(--pri)!important;min-height:40px!important;padding:7px!important}
+.auth-note{font-size:12px;color:var(--mut);line-height:1.75;margin:12px 2px 0}
+.auth-error{min-height:0;padding:0 2px;color:var(--danger);font-size:13px;font-weight:650;line-height:1.55}
+.auth-error:empty{display:none}
+.auth-back{display:flex;justify-content:center}
+.welcome-screen{min-height:100%;display:flex;flex-direction:column;background:var(--card)}
+.welcome-hero{position:relative;min-height:390px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:38px 24px 34px;overflow:hidden;color:#fff;background:radial-gradient(circle at 82% 18%,rgba(111,229,210,.28),transparent 28%),linear-gradient(145deg,#063d3a 0%,#087d76 58%,#20a698 100%)}
+.welcome-hero:before,.welcome-hero:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.13);border-radius:50%;width:260px;height:260px;right:-115px;top:-100px}
+.welcome-hero:after{width:190px;height:190px;right:auto;left:-95px;top:auto;bottom:-100px}
+.welcome-globe{width:88px;height:88px;border-radius:28px;display:grid;place-items:center;font-size:49px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);box-shadow:0 15px 35px rgba(0,0,0,.12);margin-bottom:20px;backdrop-filter:blur(8px)}
+.welcome-hero h1{font-size:clamp(27px,7vw,34px);font-weight:850;line-height:1.3;margin:0 0 9px;letter-spacing:-.5px}
+.welcome-hero p{font-size:14px;line-height:1.8;color:rgba(255,255,255,.86);max-width:300px;margin:0}
+.welcome-pill{margin-top:22px;padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);font-size:11px;font-weight:700;letter-spacing:.2px}
+.welcome-bottom{width:min(430px,90%);margin:0 auto;padding:24px 0 calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:11px;text-align:center}
+.welcome-bottom .welcome-heading{font-size:17px;font-weight:800;margin:0;color:var(--tx)}
+.welcome-bottom .welcome-copy{font-size:12px;color:var(--mut);margin:-5px 0 5px;line-height:1.65}
+.welcome-bottom button{width:100%;min-height:50px}
+.welcome-foot{font-size:11px;color:var(--mut);margin-top:5px}
+@media(min-width:600px){.welcome-screen{min-height:calc(100dvh - 36px)}.welcome-hero{min-height:430px;border-radius:22px 22px 0 0}}
+@media(max-width:380px){.auth-card{padding:16px}.auth-shell{gap:12px}.welcome-hero{min-height:350px;padding-left:20px;padding-right:20px}}
+
+
+/* ===== Phase 03.3 — Member ID & Friend UI ===== */
+.member-id{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px dashed var(--pri);border-radius:11px;background:var(--pri-soft);color:var(--pri);font-weight:800;letter-spacing:.5px;font-size:13px}
+.member-search{display:flex;gap:8px;margin:12px 0}.member-search input{min-width:0;flex:1}.member-card{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px;border:1px solid var(--bd);border-radius:16px;background:var(--card);box-shadow:var(--shadow-soft);margin:10px 0}.member-card .member-meta{min-width:0;flex:1}.member-card>.member-actions{width:100%;padding-left:58px}.member-card .member-meta b{display:block;overflow-wrap:anywhere}.member-card .member-meta small{display:block;color:var(--mut);font-size:12px}.member-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.member-actions button{min-height:38px;padding:7px 11px;font-size:13px}.member-note{padding:11px 13px;border-radius:13px;background:var(--pri-soft);color:var(--pri-deep);font-size:12px;line-height:1.7;margin:10px 0}.member-empty{padding:22px 12px;text-align:center;color:var(--mut);line-height:1.8}.member-count{min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--pri-soft);color:var(--pri);display:inline-grid;place-items:center;font-size:12px;font-weight:800}
+
+/* ===== Phase 03.4 — Dashboard, Profile & Navigation Polish ===== */
+.nav-quick{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.nav-quick::-webkit-scrollbar{display:none}
+.nav-quick button{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:12px;border-radius:999px;box-shadow:none}
+.dash-id{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--bd);border-radius:15px;background:var(--card);margin:0 0 12px;box-shadow:var(--shadow-soft)}
+.dash-id small{display:block;color:var(--mut);font-size:11px}.dash-id b{font-size:14px;color:var(--pri);letter-spacing:.4px}
+.dash-id button{min-height:36px;padding:6px 10px;font-size:12px;box-shadow:none}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 8px}
+.section-head h3{margin:0;font-size:15px;font-weight:800}
+.profile-top{padding:20px 14px;border:1px solid var(--bd);border-radius:18px;background:linear-gradient(145deg,var(--pri-soft),var(--card));text-align:center;margin-bottom:14px}
+.profile-top .member-id{margin-top:7px}
+.profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.profile-actions button{min-height:44px;font-size:12px;padding:8px}
+@media(max-width:390px){nav{padding-left:4px;padding-right:4px}.tab{padding-left:3px;padding-right:3px}.tab small{font-size:10px}.tab span{font-size:19px}}
+
+
+/* ===== Group & Chat Experience V1.4.0 ===== */
+.group-tools{padding:14px 16px 6px;background:var(--card)}
+.group-tools input{width:100%;background:var(--bg)}
+.group-count{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;color:var(--mut);font-size:12px}
+.group-item{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--bd);border-radius:16px;background:var(--card);margin-bottom:10px;box-shadow:var(--shadow-soft);cursor:pointer;min-width:0}
+.group-item:active{transform:scale(.99);background:var(--pri-soft)}
+.group-avatar{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:var(--pri-soft);color:var(--pri);font-size:23px;flex:none}
+.group-main{min-width:0;flex:1}.group-main b{display:block;font-size:15px}.group-preview{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.group-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;color:var(--mut);font-size:10px;flex:none}.group-arrow{font-size:18px;color:var(--mut)}
+.chat-shell{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.chat-context{padding:7px 14px;text-align:center;color:var(--mut);font-size:11px;background:var(--card);border-bottom:1px solid var(--bd)}
+#msgs{flex:1;min-height:0;overflow-y:auto;padding:16px 13px 20px;gap:10px;scroll-behavior:smooth}
+.m{max-width:min(82%,390px);padding:10px 13px;border-radius:17px 17px 17px 5px;background:var(--card);border:1px solid var(--bd);box-shadow:var(--shadow-soft);line-height:1.55}
+.m.me{border-radius:17px 17px 5px 17px;background:var(--me);border-color:transparent}
+.m small{font-size:10px;margin-bottom:3px;color:var(--mut)}.m span{font-size:14px;white-space:pre-wrap}
+.chat-composer{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd)}
+.chat-composer textarea{flex:1;min-width:0;min-height:44px;max-height:112px;resize:none;border:1px solid var(--bd);border-radius:17px;padding:11px 14px;background:var(--bg);color:var(--tx);font:inherit;line-height:1.4;outline:none}
+.chat-composer textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(8,125,118,.09)}
+.chat-composer button{min-width:48px;width:48px;height:46px;padding:0;border-radius:15px;font-size:19px}
+.chat-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 18px;font-size:13px}
+@media(min-width:560px){.group-tools{padding-left:20px;padding-right:20px}.group-item{padding:15px}.chat-composer{padding-left:18px;padding-right:18px}}
+
+
+/* ===== Phase 03.6 — Notification Center & Message Experience ===== */
+.notice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}
+.notice-head h2{font-size:19px;margin:0}.notice-count{font-size:12px;color:var(--pri);font-weight:750;background:var(--pri-soft);padding:6px 10px;border-radius:99px}
+.notice-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.notice-tools button{min-height:36px;padding:7px 12px;font-size:12px}
+.notice-item{display:flex;gap:11px;align-items:flex-start;padding:13px;border:1px solid var(--bd);border-radius:15px;background:var(--card);margin-bottom:9px;box-shadow:var(--shadow-soft)}
+.notice-item.unread{border-color:var(--pri);background:var(--pri-soft)}.notice-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:13px;background:var(--bg);font-size:19px}
+.notice-copy{min-width:0;flex:1}.notice-copy b{display:block;font-size:13px}.notice-copy p{font-size:12px;color:var(--mut);margin:3px 0 5px;overflow-wrap:anywhere}.notice-copy small{font-size:11px;color:var(--mut)}
+.notice-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.notice-actions button{min-height:32px;padding:5px 9px;font-size:11px;box-shadow:none}
+.notice-empty{padding:42px 18px;text-align:center;color:var(--mut);border:1px dashed var(--bd);border-radius:16px}.notice-empty strong{display:block;color:var(--tx);margin:8px 0 4px}
+.bell-wrap{position:relative;display:inline-flex}.bell-dot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#d92d20;color:#fff;font-size:10px;display:grid;place-items:center;border:2px solid var(--card)}
+.chat-toolbar{display:flex;justify-content:space-between;align-items:center;padding:7px 13px;background:var(--card);border-bottom:1px solid var(--bd);font-size:11px;color:var(--mut)}
+.msg-actions{display:flex;justify-content:flex-end;margin-top:3px}.msg-actions button{min-height:25px;padding:2px 7px;font-size:10px;background:transparent;color:var(--mut);box-shadow:none;border:1px solid var(--bd)}
+.chat-status{font-size:11px;color:var(--mut)}
+
+
+/* ===== Phase 03.7 — Group Details & Settings ===== */
+.group-cover{padding:22px 18px;border-radius:20px;background:linear-gradient(135deg,var(--pri-deep),var(--pri));color:#fff;margin-bottom:14px;box-shadow:var(--shadow)}
+.group-cover-mark{width:62px;height:62px;border-radius:19px;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:30px;margin-bottom:12px}
+.group-cover h2{margin:0;font-size:21px;font-weight:850}.group-cover p{margin:5px 0 0;font-size:12px;opacity:.82}
+.group-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.group-info-tile{padding:13px;border:1px solid var(--bd);border-radius:14px;background:var(--bg)}.group-info-tile small{display:block;color:var(--mut);font-size:11px}.group-info-tile b{display:block;font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+.group-section{margin:18px 0 9px;display:flex;align-items:center;justify-content:space-between;gap:8px}.group-section h3{font-size:15px;margin:0;font-weight:800}
+.group-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-bottom:1px solid var(--bd)}.group-setting b{display:block;font-size:13px}.group-setting small{display:block;color:var(--mut);font-size:11px;line-height:1.5;margin-top:2px}
+.group-switch{width:48px;height:28px;min-height:28px;padding:3px;border-radius:99px;background:#9aa5ad;box-shadow:none;flex:none}.group-switch:after{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s}.group-switch.on{background:var(--pri)}.group-switch.on:after{transform:translateX(20px)}
+.group-member-line{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--bd)}.group-member-line .av{width:38px;height:38px;font-size:13px}.group-member-line>div:nth-child(2){min-width:0;flex:1}.group-member-line small{display:block;color:var(--mut);font-size:11px}
+.group-demo-note{padding:10px 12px;border-radius:12px;background:var(--pri-soft);color:var(--pri-deep);font-size:11px;line-height:1.65;margin-top:12px}
+
+/* ===== Phase 03.8 — Group Creation & Invitation UI ===== */
+.gc-form{display:flex;flex-direction:column;gap:12px;padding:16px}.gc-field{display:flex;flex-direction:column;gap:6px}.gc-field label{font-size:13px;font-weight:750;color:var(--mut)}.gc-field input,.gc-field textarea{width:100%;min-height:48px;border:1px solid var(--bd);border-radius:13px;padding:12px;background:var(--bg);color:var(--tx);font:inherit}.gc-field textarea{min-height:92px;resize:vertical}.gc-preview{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid var(--bd);border-radius:16px;background:var(--bg)}.gc-preview-mark{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:var(--pri-soft);font-size:28px}.gc-preview small,.gc-person small{display:block;color:var(--mut);font-size:12px}.gc-person{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--bd)}.gc-person input{width:20px;min-height:20px;accent-color:var(--pri)}.gc-person>div{flex:1;min-width:0}.gc-note{padding:12px;border-radius:12px;background:var(--pri-soft);color:var(--pri-deep);font-size:12px;line-height:1.7}.gc-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.gc-toolbar button{flex:1}.gc-icon-options{display:flex;gap:8px;flex-wrap:wrap}.gc-icon-options button{width:48px;height:46px;padding:4px;font-size:22px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);box-shadow:none}.gc-icon-options button.selected{border:2px solid var(--pri);background:var(--pri-soft)}
+
+
+/* ===== Phase 03.9 — Profile Enhancement & Account Settings ===== */
+.profile-cover{padding:20px 16px 16px;border:1px solid var(--bd);border-radius:20px;background:linear-gradient(145deg,var(--pri-soft),var(--card));text-align:center;margin-bottom:14px}
+.profile-photo-wrap{position:relative;width:94px;height:94px;margin:0 auto 10px}.profile-photo-wrap .av{width:94px;height:94px;font-size:36px;border:4px solid var(--card);box-shadow:var(--shadow)}
+.profile-photo-edit{position:absolute;right:-3px;bottom:0;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid var(--card);font-size:15px}
+.profile-section{padding:14px;border:1px solid var(--bd);border-radius:16px;background:var(--card);margin:12px 0}.profile-section h3{margin:0 0 9px;font-size:15px}.profile-menu{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;color:var(--tx);box-shadow:none;border-bottom:1px solid var(--bd);border-radius:0;padding:12px 2px;min-height:52px}.profile-menu:last-child{border-bottom:0}.profile-menu .pm-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--pri-soft);font-size:18px;flex:none}.profile-menu .pm-copy{flex:1;min-width:0}.profile-menu small{display:block;color:var(--mut);font-size:11px;font-weight:450}.profile-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}.profile-setting:last-child{border-bottom:0}.profile-setting b{display:block;font-size:13px}.profile-setting small{display:block;color:var(--mut);font-size:11px;line-height:1.5}.profile-toggle{width:48px;height:28px;min-height:28px;padding:3px;border-radius:99px;background:#9aa5ad;box-shadow:none;flex:none}.profile-toggle:after{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s}.profile-toggle.on{background:var(--pri)}.profile-toggle.on:after{transform:translateX(20px)}.profile-form{display:flex;flex-direction:column;gap:9px}.profile-form label{font-size:12px;color:var(--mut);font-weight:700}.profile-form input,.profile-form textarea{width:100%;margin-top:5px}.profile-hint{padding:11px 12px;border-radius:12px;background:var(--pri-soft);color:var(--pri-deep);font-size:11px;line-height:1.7;margin:10px 0}
+
+
+/* ===== Phase 03.10 — Privacy & Profile Visibility ===== */
+.privacy-choice{display:flex;gap:9px;margin:10px 0}.privacy-choice button{flex:1;min-height:58px;padding:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-align:left}.privacy-choice button.selected{border:2px solid var(--pri);background:var(--pri-soft);color:var(--pri-deep)}
+.privacy-choice b{display:block;font-size:13px}.privacy-choice small{display:block;font-size:11px;opacity:.8;margin-top:3px}
+.privacy-link{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--bd)}.privacy-link>div{flex:1;min-width:0}.privacy-link small{display:block;color:var(--mut);font-size:11px;line-height:1.5}.privacy-count{font-size:11px;border-radius:20px;background:var(--pri-soft);color:var(--pri);padding:4px 9px;white-space:nowrap}
+.privacy-person{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd)}.privacy-person>div:nth-child(2){flex:1;min-width:0}.privacy-person small{display:block;color:var(--mut);font-size:11px}.privacy-person button{padding:8px 11px;font-size:12px;min-height:36px}.privacy-warning{padding:11px 12px;border-radius:12px;background:#fff3cd;color:#765400;font-size:11px;line-height:1.65;margin:12px 0}
+
+/* ===== Phase 03.11 — Advanced Chat Experience ===== */
+.chat-advanced-tools{display:flex;gap:8px;padding:9px 12px;background:var(--card);border-bottom:1px solid var(--bd);align-items:center}
+.chat-advanced-tools input{flex:1;min-width:0;min-height:38px;padding:8px 11px;font-size:12px}
+.chat-advanced-tools button{min-height:38px;padding:7px 10px;font-size:11px;white-space:nowrap}
+.m{position:relative}.m.pinned{outline:2px solid var(--pri);outline-offset:1px}.m .msg-meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:10px}
+.m .msg-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.m .msg-tools button{min-height:27px;padding:3px 7px;font-size:10px;background:transparent;color:var(--pri);border:1px solid var(--bd);box-shadow:none}
+.m .msg-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.m .msg-reactions button{min-height:26px;padding:2px 7px;font-size:12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.reply-quote{padding:6px 8px;margin:5px 0;border-left:3px solid var(--pri);background:var(--pri-soft);border-radius:6px;font-size:11px;color:var(--pri-deep)}.reply-preview{display:none;padding:8px 12px;background:var(--pri-soft);border-top:1px solid var(--bd);font-size:11px;color:var(--pri-deep)}.reply-preview.show{display:flex;justify-content:space-between;align-items:center;gap:8px}.reply-preview button{min-height:28px;padding:3px 8px;font-size:11px}
+.chat-feature-note{padding:7px 12px;color:var(--mut);font-size:10px;text-align:center;background:var(--card);border-top:1px solid var(--bd)}
+@media(max-width:380px){.chat-advanced-tools{padding:7px}.chat-advanced-tools button{padding:6px 8px}.m .msg-tools{gap:3px}}
+
+
+/* ===== V2.0.0 Group Admin & Moderator Dashboard ===== */
+.admin-hero{background:linear-gradient(135deg,#073f3c,#087d76);color:#fff;border-radius:16px;padding:18px;margin:10px 0 14px}
+.admin-hero h2{margin:4px 0}.admin-hero p{margin:4px 0 0;opacity:.86;font-size:.88rem}
+.admin-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.admin-stat{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:13px}.admin-stat b{display:block;font-size:1.35rem}.admin-stat small{color:var(--mut)}
+.admin-section{border:1px solid var(--bd);border-radius:13px;padding:13px;margin:12px 0;background:var(--card)}
+.admin-section h3{margin:0 0 9px}.role-row,.moderation-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.role-row:last-child,.moderation-row:last-child{border-bottom:0}.role-copy{min-width:0;flex:1}.role-copy small{display:block;color:var(--mut);font-size:.78rem}
+.role-chip{font-size:.72rem;border-radius:20px;padding:4px 9px;background:var(--pri-soft);color:var(--pri-deep);white-space:nowrap}
+.admin-search{width:100%;margin:5px 0 10px}.admin-select{max-width:145px;padding:8px;font-size:.82rem}.admin-note{padding:10px;border-radius:10px;background:#fff3c4;color:#5c4400;font-size:.82rem;margin:10px 0}
+.admin-tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 10px}.admin-tabs button{white-space:nowrap;padding:8px 12px}.admin-tabs button.active{background:var(--pri-deep)}
+.admin-action{background:none;color:var(--pri);border:1px solid var(--bd);padding:7px 10px}.mod-status{font-size:.72rem;color:var(--mut)}
+
+/* ===== V2.1.0 Activity Log & Audit Trail ===== */
+.audit-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.audit-toolbar input,.audit-toolbar select{width:100%;min-width:0}
+.audit-item{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.audit-item:last-child{border-bottom:0}.audit-icon{width:32px;height:32px;border-radius:10px;background:var(--pri-soft);display:grid;place-items:center}
+.audit-copy{min-width:0}.audit-copy b{display:block;font-size:.9rem}.audit-copy p{margin:3px 0;color:var(--mut);font-size:.8rem}.audit-copy small{color:var(--mut);font-size:.72rem}
+.audit-tag{display:inline-block;border-radius:20px;padding:3px 8px;background:var(--bg);font-size:.68rem;margin-top:4px}
+.audit-empty{padding:24px 10px;text-align:center;color:var(--mut)}.audit-summary{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.audit-summary span{background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:7px 9px;font-size:.78rem}
+@media(max-width:360px){.audit-toolbar{grid-template-columns:1fr}}
+
+
+/* V2.2.0 Group Rules & Announcement Center */
+.notice-hero{border-radius:18px;padding:16px;background:linear-gradient(130deg,#123d56,#087d76);color:#fff;margin:12px 0}
+.notice-hero h2{font-size:20px;margin:5px 0}.notice-hero p{font-size:13px;opacity:.9;line-height:1.5}
+.notice-panel{background:var(--card);border:1px solid var(--bd);border-radius:15px;padding:14px;margin:12px 0;box-shadow:var(--shadow-soft)}
+.notice-panel h3{font-size:16px;margin:0 0 10px}.notice-field{display:grid;gap:6px;margin:9px 0}.notice-field label{font-size:12px;color:var(--mut);font-weight:700}
+.notice-field input,.notice-field textarea,.notice-field select{width:100%;border:1px solid var(--bd);border-radius:10px;padding:11px;background:var(--bg);color:var(--tx);font:inherit;min-width:0}
+.notice-field textarea{min-height:82px;resize:vertical}.notice-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.notice-card{border:1px solid var(--bd);border-radius:14px;padding:13px;margin:9px 0;background:var(--card)}
+.notice-card h4{font-size:15px;margin:5px 0}.notice-card p{font-size:13px;line-height:1.55;white-space:pre-wrap}.notice-meta{font-size:11px;color:var(--mut);display:flex;gap:7px;flex-wrap:wrap}
+.notice-chip{display:inline-flex;border-radius:999px;padding:3px 8px;background:var(--pri-soft);color:var(--pri);font-size:11px;font-weight:750}.notice-chip.warn{background:#fff0d8;color:#885500}.notice-chip.high{background:#ffe5e5;color:#a22}
+.rule-row{display:flex;gap:9px;align-items:flex-start;border-bottom:1px solid var(--bd);padding:11px 2px}.rule-num{width:26px;height:26px;border-radius:9px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800;flex:none}.rule-row b{font-size:13px}.rule-row small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
+
+
+/* ===== V2.3.0 Notification Preferences & Announcement Delivery ===== */
+.np-hero{background:linear-gradient(130deg,#173d59,#087d76);color:#fff;padding:16px;border-radius:16px;margin:10px 0 14px}.np-hero h2{margin:4px 0}.np-panel{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:13px;margin:11px 0}.np-panel h3{margin:0 0 9px;font-size:15px}.np-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}.np-row:last-child{border-bottom:0}.np-row small{display:block;color:var(--mut);font-size:11px}.np-toggle{width:46px;height:26px;border:0;border-radius:20px;background:#aab3bc;position:relative;flex:none}.np-toggle:after{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.15s}.np-toggle.on{background:var(--pri)}.np-toggle.on:after{left:23px}.np-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}.np-toolbar select,.np-panel input{max-width:100%;min-width:0}.np-delivery{display:grid;grid-template-columns:1fr auto;gap:7px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:12px}.np-delivery small{display:block;color:var(--mut)}.np-status{border-radius:20px;padding:3px 8px;background:var(--bg);font-size:10px;white-space:nowrap}.np-status.ok{background:#e5f6ed;color:#17643b}.np-status.warn{background:#fff1d8;color:#805500}.np-note{padding:10px;border-radius:10px;background:#fff3c4;color:#604900;font-size:12px;margin:10px 0}
+
+
+/* ===== V2.4.0 Search, Media Gallery & File Sharing UI ===== */
+.v24-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 12px 9px;background:var(--card)}
+.v24-filter-row select,.v24-filter-row input{width:100%;min-width:0;min-height:40px;padding:8px 10px;font-size:12px}
+.v24-tools{display:flex;gap:7px;flex-wrap:wrap;padding:0 12px 10px;background:var(--card)}
+.v24-tools button{min-height:36px;padding:7px 11px;font-size:12px}
+.v24-panel{margin:0 10px 10px;padding:13px;border:1px solid var(--bd);border-radius:14px;background:var(--card);max-height:42vh;overflow:auto}
+.v24-panel h3{font-size:15px;margin:0 0 5px}.v24-muted{font-size:12px;color:var(--mut);margin:0 0 10px}
+.v24-upload{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border-radius:10px;background:var(--pri);color:#fff;font-weight:700;cursor:pointer}
+.v24-upload input{display:none}
+.v24-file-list,.v24-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.v24-file-card{min-width:0;border:1px solid var(--bd);border-radius:12px;padding:9px;background:var(--bg);overflow:hidden}
+.v24-file-card img,.v24-file-card video{width:100%;height:104px;object-fit:cover;border-radius:8px;background:#dce5e5}
+.v24-file-icon{height:75px;display:flex;align-items:center;justify-content:center;font-size:34px;background:var(--pri-soft);border-radius:8px;margin-bottom:7px}
+.v24-file-card b{display:block;font-size:12px;overflow-wrap:anywhere}.v24-file-card small{display:block;color:var(--mut);font-size:10px;margin-top:3px;overflow-wrap:anywhere}
+.v24-file-card button{min-height:30px;padding:4px 8px;font-size:11px;margin-top:7px}
+.v24-empty{padding:18px 8px;text-align:center;color:var(--mut);font-size:12px;border:1px dashed var(--bd);border-radius:10px;grid-column:1/-1}
+.v24-count{font-size:11px;color:var(--mut);padding:2px 12px 6px;background:var(--card)}
+@media(max-width:360px){.v24-filter-row{grid-template-columns:1fr}.v24-gallery,.v24-file-list{grid-template-columns:1fr}}
+
+
+/* ===== V2.5.0 Responsive Design, Accessibility & UI Polish ===== */
+:root{--focus-ring:rgba(8,125,118,.34);--tap-size:44px}
+html{scroll-padding-top:16px;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+body{min-width:320px;min-height:100dvh}
+#app{width:100%;min-width:0;min-height:100dvh;min-height:100svh}
+#app>*{min-width:0;max-width:100%}
+button,input,select,textarea{max-width:100%;touch-action:manipulation}
+button,select{min-height:var(--tap-size)}
+input,select,textarea{font-size:16px}
+textarea{font-family:inherit;color:var(--tx)}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--focus-ring)!important;outline-offset:3px!important}
+:where(button,a){-webkit-tap-highlight-color:transparent}
+:where(img,video,svg,canvas){max-width:100%}
+#app :where(.pane,.list,#msgs){overscroll-behavior-y:contain;scrollbar-gutter:stable}
+#app :where(.card,.admin-section,.notice-panel,.np-panel,.v24-panel,.member-card){min-width:0;overflow-wrap:anywhere}
+#app :where(.acts,.notice-actions,.np-toolbar,.admin-tabs,.member-actions){align-items:center}
+#app :where(.acts button,.notice-actions button,.member-actions button){min-height:40px}
+#app :where(label){line-height:1.55}
+#app :where(input[type=checkbox],input[type=radio]){width:20px;height:20px;min-height:20px;accent-color:var(--pri)}
+#app :where(.tab){min-width:0;min-height:48px;white-space:normal}
+#app :where(.tab small){line-height:1.25;text-align:center}
+#app :where(.m){max-width:min(84%,42rem)}
+#app :where(.v24-file-card img,#app .v24-file-card video){display:block}
+.a11y-skip{position:fixed;z-index:9999;top:8px;left:8px;transform:translateY(-160%);padding:11px 15px;border-radius:10px;background:var(--pri-deep);color:#fff;font-weight:800;text-decoration:none;box-shadow:var(--shadow)}
+.a11y-skip:focus{transform:translateY(0);outline:3px solid #f5c542;outline-offset:3px}
+.a11y-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(min-width:600px){
+  body{padding:18px 14px}
+  #app{min-height:calc(100dvh - 36px);border-radius:22px}
+}
+@media(min-width:760px){
+  #app{max-width:720px}
+  #app :where(.pane,.list){padding-left:22px;padding-right:22px}
+  #app :where(.group-tools,.v24-filter-row,.v24-tools){padding-left:20px;padding-right:20px}
+  #app :where(.v24-gallery,.v24-file-list){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app :where(.m){max-width:76%}
+}
+@media(max-width:420px){
+  body{padding:0}
+  #app{border-radius:0;box-shadow:none}
+  #app :where(header){padding-left:11px;padding-right:11px;gap:6px}
+  #app :where(header b){font-size:14px;min-width:0;overflow-wrap:anywhere}
+  #app :where(.pane,.list){padding-left:12px;padding-right:12px}
+  #app :where(.grid2){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app :where(.profile-actions){grid-template-columns:1fr 1fr}
+  #app :where(.v24-filter-row){grid-template-columns:1fr}
+  #app :where(.v24-gallery,.v24-file-list){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app :where(form){gap:6px;padding-left:8px;padding-right:8px}
+  #app :where(form button){min-width:52px;padding-left:10px;padding-right:10px}
+}
+@media(max-width:350px){
+  #app :where(.v24-gallery,.v24-file-list,.grid2,.profile-actions){grid-template-columns:1fr}
+  #app :where(.acts button,.notice-actions button){flex:1 1 auto}
+  #app :where(.tab small){font-size:9px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  body{padding:0}
+  #app{min-height:100dvh;border-radius:0}
+  #app :where(.welcome-hero){min-height:220px}
+  #app :where(nav){position:sticky;bottom:0}
+}
+@media(prefers-contrast:more){
+  :root{--bd:currentColor}
+  button,input,select,textarea,.card,.row{border-width:1.5px}
+  .badge,.role-chip,.notice-chip,.np-status{outline:1px solid currentColor}
+}
+@media(forced-colors:active){
+  button,.badge,.role-chip,.notice-chip,.np-status{forced-color-adjust:auto;border:1px solid ButtonText}
+  :where(a,button,input,select,textarea):focus-visible{outline:3px solid Highlight!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <main class="welcome" style="display:block;max-width:520px;margin:0 auto;padding:28px 18px;text-align:center;min-height:70vh">
+    <div style="font-size:54px;margin:28px 0 12px">🌏</div>
+    <h1 style="margin:0 0 10px;color:#087d76">গ্রুপ চ্যাট</h1>
+    <p style="color:#64748b;line-height:1.8">আপনার গ্রুপের সঙ্গে সহজে যুক্ত থাকুন।</p>
+    <section class="pane" style="margin-top:28px;padding:20px;border-radius:18px;background:#fff;border:1px solid #e5ecef">
+      <strong style="display:block;margin-bottom:8px">অ্যাপটি চালু করতে</strong>
+      <p style="font-size:14px;line-height:1.8;color:#64748b;margin:0">iPhone-এর Files Preview-তে JavaScript অ্যাপ সম্পূর্ণ চালু নাও হতে পারে। ফাইলটি Safari-তে খুলুন, তাহলে লগইন ও অন্যান্য ফিচার ব্যবহার করতে পারবেন।</p>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ===== এখানে আপনার Supabase তথ্য বসান =====
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_ANON_KEY";
+// ==========================================
+const READY = SUPABASE_URL.startsWith("https://") && !SUPABASE_KEY.startsWith("YOUR_");
+function makeMock() {
+  const iso = m => new Date(Date.now() - m * 60000).toISOString();
+  const db = {
+    profiles: [{id:"me",member_id:"GC-000001",name:"আপনি",email:"admin@example.com",phone:"01700000000",dob:"1992-02-02",address:"ঢাকা",role:"admin",approved:true},{id:"u2",member_id:"GC-000002",name:"রহিম",email:"rahim@example.com",phone:"01711111111",dob:"1995-05-10",address:"ঢাকা",role:"member",approved:true},{id:"u3",member_id:"GC-000003",name:"সুমি",address:"ঢাকা",role:"member",approved:true},{id:"u4",member_id:null,name:"করিম উদ্দিন",email:"karim@example.com",phone:"01822222222",dob:"1990-01-15",address:"চট্টগ্রাম",role:"member",approved:false}],
+    reset_requests: [{id:1,email:"rahim@example.com",phone:"01711111111",dob:"1995-05-10",user_id:"u2",matched:true,status:"pending",created_at:iso(30)},{id:2,email:"sumi@example.com",phone:"01933333333",dob:"2000-03-03",user_id:null,matched:false,status:"pending",created_at:iso(10)}],
+    groups: [{id:1,name:"পরিবার",created_at:iso(900)},{id:2,name:"বন্ধুরা",created_at:iso(800)}],
+    group_members: [],
+    messages: [
+      {id:1,group_id:1,user_id:"u2",name:"রহিম",body:"আসসালামু আলাইকুম, সবাই কেমন আছেন?",created_at:iso(60)},
+      {id:2,group_id:1,user_id:"me",name:"আপনি",body:"ভালো আছি, আপনি কেমন?",created_at:iso(55)},
+      {id:3,group_id:1,user_id:"u3",name:"সুমি",body:"শুক্রবার সবাই আসছেন তো?",created_at:iso(20)},
+      {id:4,group_id:2,user_id:"u2",name:"রহিম",body:"আজ বিকেলে দেখা হচ্ছে",created_at:iso(120)}]
+  };
+  let cur = null, seq = 100; const subs = [];
+  const emit = m => subs.forEach(s => s.o.filter === "group_id=eq." + m.group_id && s.cb({ new: m }));
+  const from = t => {
+    const f = []; let op = "select", data = null, ord = null, lim = null, one = false;
+    const run = () => {
+      const hit = db[t].filter(r => f.every(x => x(r)));
+      if (op === "select") {
+        let r = hit.slice();
+        if (ord) r.sort((a, b) => (a[ord[0]] > b[ord[0]] ? 1 : -1) * (ord[1] ? -1 : 1));
+        if (lim) r = r.slice(0, lim);
+        return { data: one ? r[0] || null : r, error: null };
+      }
+      if (op === "insert") {
+        const o = Object.assign({ id: ++seq, created_at: new Date().toISOString(), user_id: cur || "me" }, data);
+        db[t].push(o);
+        if (t === "messages") {
+          emit(o);
+          if (o.user_id === "me") setTimeout(() => {
+            const a = { id: ++seq, group_id: o.group_id, user_id: "u2", name: "রহিম", body: "ঠিক আছে 👍", created_at: new Date().toISOString() };
+            db.messages.push(a); emit(a);
+          }, 1500);
+        }
+        return { data: o, error: null };
+      }
+      if (op === "update") { hit.forEach(r => Object.assign(r, data)); return { data: hit, error: null }; }
+      db[t] = db[t].filter(r => !hit.includes(r));
+      return { data: null, error: null };
+    };
+    const api = {
+      select: () => api, single: () => (one = true, api),
+      eq: (c, v) => (f.push(r => r[c] === v), api),
+      order: (c, o) => (ord = [c, o && o.ascending === false], api),
+      limit: n => (lim = n, api),
+      insert: d => (op = "insert", data = d, api),
+      update: d => (op = "update", data = d, api),
+      delete: () => (op = "delete", api),
+      then: (a, b) => Promise.resolve(run()).then(a, b)
+    };
+    return api;
+  };
+  const auth = {
+    getSession: async () => ({ data: { session: cur ? { user: { id: cur } } : null } }),
+    signInWithPassword: async () => { cur = "me"; return { error: null }; },
+    signUp: async ({ email, options }) => { const p = Object.assign({ id: "n" + (++seq), email, role: "member", approved: false }, options.data); db.profiles.push(p); cur = p.id; return { error: null }; },
+    signOut: async () => { cur = null; }
+  };
+  const rpc = async (fn, a) => {
+    if (fn === "request_reset") {
+      const p = db.profiles.find(x => x.email === a.p_email);
+      db.reset_requests.push({ id: ++seq, email: a.p_email, phone: a.p_phone, dob: a.p_dob, user_id: p && p.id, matched: !!p && p.phone === a.p_phone && p.dob === a.p_dob, status: "pending", created_at: new Date().toISOString() });
+      return { data: null, error: null };
+    }
+    if (fn === "admin_make_reset") {
+      const r = db.reset_requests.find(x => x.id === a.rid);
+      if (!r || !r.user_id) return { error: { message: "এই ইমেইলের কোনো অ্যাকাউন্ট নেই" } };
+      r.token = "demo-" + (++seq); r.status = "link"; return { data: r.token, error: null };
+    }
+    if (fn === "update_my_profile") { const p = db.profiles.find(x => x.id === cur); Object.assign(p, { name: a.p_name, phone: a.p_phone, address: a.p_address }); return { error: null }; }
+    const r = db.reset_requests.find(x => x.token === a.p_token && x.status === "link");
+    if (!r) return { error: { message: "লিংকটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে" } };
+    r.status = "done"; return { error: null };
+  };
+  return {
+    from, auth, rpc,
+    channel: () => { const c = { on(_, o, cb) { c.o = o; c.cb = cb; return c; }, subscribe() { subs.push(c); return c; } }; return c; },
+    removeChannel: c => { const i = subs.indexOf(c); if (i >= 0) subs.splice(i, 1); }
+  };
+}
+const sb = READY ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : makeMock();
+const app = document.getElementById("app");
+let me = null, channel = null;
+let localNotifications = [];
+let noticeSeq = 0;
+const groupLocalPrefs = {};
+const groupInviteDrafts = {};
+const groupLocalMeta = {};
+const profileLocalPrefs = { showMemberId:true, showAddress:true, allowMemberSearch:true, showOnlineStatus:true, readReceipts:true };
+let profilePhotoPreview = "";
+let profileVisibility = "public";
+let blockedMemberIds = [];
+let restrictedMemberIds = [];
+// Friend requests are local preview data only until the secure backend phase.
+let friendRequests = [
+  { id: "demo-in-1", from_id: "u2", to_id: "me", status: "pending" },
+  { id: "demo-out-1", from_id: "me", to_id: "u3", status: "pending" }
+];
+let demoFriends = [];
+if (!READY) {
+  addLocalNotification({ type:"message", title:"রহিম একটি মেসেজ পাঠিয়েছেন", body:"আসসালামু আলাইকুম, সবাই কেমন আছেন?", group_id:1, created_at:new Date(Date.now()-3600000).toISOString() });
+  addLocalNotification({ type:"friend", title:"নতুন বন্ধুত্বের অনুরোধ", body:"রহিম আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন।" , created_at:new Date(Date.now()-1800000).toISOString() });
+}
+
+function addLocalNotification(item) {
+  const entry = Object.assign({ id: "notice-" + (++noticeSeq), read: false, created_at: new Date().toISOString() }, item);
+  localNotifications.unshift(entry);
+  if (localNotifications.length > 40) localNotifications.length = 40;
+  return entry;
+}
+function unreadNoticeCount() { return localNotifications.filter(n => !n.read).length; }
+function noticeButton() {
+  const count = unreadNoticeCount();
+  const wrap = el("span", { className: "bell-wrap" }, el("span", { textContent: "🔔" }));
+  if (count) wrap.append(el("span", { className: "bell-dot", textContent: count > 9 ? "9+" : String(count) }));
+  return el("button", { className: "alt", style: "position:relative;padding:5px 10px", title: "নোটিফিকেশন", "aria-label": "নোটিফিকেশন", onclick: notificationsView }, wrap);
+}
+function notificationsView() {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const pane = el("div", { className: "pane" });
+  const head = el("div", { className: "notice-head" }, el("h2", { textContent: "আপনার নোটিফিকেশন" }), el("span", { className: "notice-count", textContent: unreadNoticeCount() + "টি অপঠিত" }));
+  const tools = el("div", { className: "notice-tools" },
+    el("button", { className: "line", textContent: "সব পড়া হয়েছে", onclick: () => { localNotifications.forEach(n => n.read = true); notificationsView(); } }),
+    el("button", { className: "alt", textContent: "সব মুছুন", onclick: () => { localNotifications = []; notificationsView(); } }),
+    el("button", { className: "line", textContent: "⚙️ সেটিংস", onclick: notificationPreferencesView }));
+  pane.append(head, tools);
+  if (!localNotifications.length) pane.append(el("div", { className: "notice-empty" }, el("div", { style: "font-size:34px", textContent: "🔔" }), el("strong", { textContent: "এখনো কোনো নোটিফিকেশন নেই" }), el("span", { textContent: "নতুন মেসেজ বা কার্যক্রম এলে এখানে দেখা যাবে।" })));
+  localNotifications.forEach(n => {
+    const icon = n.type === "friend" ? "🤝" : n.type === "announcement" ? (n.priority === "Urgent" ? "🚨" : "📢") : "💬";
+    const card = el("article", { className: "notice-item" + (n.read ? "" : " unread") });
+    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title }), el("p", { textContent: n.body }), el("small", { textContent: new Date(n.created_at).toLocaleString("bn-BD", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
+    const actions = el("div", { className: "notice-actions" });
+    actions.append(el("button", { className: "line", textContent: n.read ? "পড়া হয়েছে" : "পড়া হয়েছে চিহ্নিত করুন", onclick: () => { n.read = true; notificationsView(); } }));
+    if (n.group_id) actions.append(el("button", { className: "alt", textContent: "চ্যাট খুলুন", onclick: async () => { const { data } = await sb.from("groups").select("*").eq("id", n.group_id).single(); if (data) chatView(data); else alert("গ্রুপটি পাওয়া যায়নি।"); } }));
+    copy.append(actions); card.append(el("div", { className: "notice-icon", textContent: icon }), copy); pane.append(card);
+  });
+  app.replaceChildren(header("🔔 নোটিফিকেশন", el("button", { className:"alt", textContent:"←", onclick:dashView }), noticeButton()), pane, nav("home"));
+}
+
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  kids.forEach(k => e.append(k));
+  return e;
+}
+
+function back(btn){return el("button",{className:"alt",textContent:"← ফিরে যান",onclick:homeView})}
+
+function homeView() {
+  app.replaceChildren();
+  const hero = el("section", { className: "welcome-hero" },
+    el("div", { className: "welcome-globe", textContent: "🌏" }),
+    el("h1", { textContent: "আমাদের গ্রুপ চ্যাট" }),
+    el("p", { textContent: "একসঙ্গে থাকুন, কথা বলুন, গুরুত্বপূর্ণ মুহূর্তগুলো ভাগ করে নিন।" }),
+    el("div", { className: "welcome-pill", textContent: "সহজ যোগাযোগ · একসঙ্গে সংযুক্ত" }));
+  app.append(el("div", { className: "welcome-screen" }, hero,
+    el("div", { className: "welcome-bottom" },
+      el("p", { className: "welcome-heading", textContent: "স্বাগতম!" }),
+      el("p", { className: "welcome-copy", textContent: "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।" }),
+      el("button", { textContent: "লগইন করুন", onclick: () => formView(false) }),
+      el("button", { className: "line", textContent: "নতুন রেজিস্ট্রেশন", onclick: () => formView(true) }),
+      el("div", { className: "welcome-foot", textContent: "নিরাপদ ও সহজ গ্রুপ যোগাযোগ" }))));
+}
+
+const page = (...kids) => el("div", { className: "page" }, el("div", { className: "box" }, ...kids));
+const lbl = t => el("div", { className: "lbl", textContent: t });
+const validPhone = p => /^(\+?88)?01\d{9}$/.test(p.replace(/[\s-]/g, ""));
+
+function formView(reg) {
+  const mk = (ph, type = "text", name = "") => el("input", { type, placeholder: ph, name, autocomplete: type === "password" ? (name === "new-password" ? "new-password" : "current-password") : name });
+  const f = { name: mk("আপনার পূর্ণ নাম", "text", "name"), phone: mk("01XXXXXXXXX", "tel", "tel"), dob: mk("", "date", "bday"),
+    address: mk("গ্রাম/এলাকা, জেলা", "text", "street-address"), email: mk("name@example.com", "email", "email"),
+    pass: mk("আপনার পাসওয়ার্ড", "password", reg ? "new-password" : "current-password"), pass2: mk("পাসওয়ার্ড আবার লিখুন", "password", "new-password") };
+  const err = el("div", { className: "auth-error" });
+  const v = k => f[k].value.trim();
+  const field = (label, input) => el("label", { className: "auth-field" }, el("span", { className: "lbl", textContent: label }), input);
+  const submit = async () => {
+    err.textContent = "";
+    if (!v("email")) return err.textContent = "ইমেইল ঠিকানা লিখুন";
+    if (!/^\S+@\S+\.\S+$/.test(v("email"))) return err.textContent = "সঠিক ইমেইল ঠিকানা দিন";
+    if (!f.pass.value) return err.textContent = "পাসওয়ার্ড লিখুন";
+    if (reg) {
+      if (v("name").length < 3) return err.textContent = "পূর্ণ নাম লিখুন";
+      if (!validPhone(v("phone"))) return err.textContent = "সঠিক মোবাইল নম্বর দিন (যেমন 01712345678)";
+      if (!v("dob")) return err.textContent = "জন্মতারিখ দিন";
+      if (v("address").length < 3) return err.textContent = "ঠিকানা লিখুন";
+      if (f.pass.value.length < 6) return err.textContent = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে";
+      if (f.pass.value !== f.pass2.value) return err.textContent = "দুই পাসওয়ার্ড মিলছে না";
+    }
+    const submitBtn = actions.querySelector("button");
+    submitBtn.disabled = true; submitBtn.textContent = reg ? "রেজিস্ট্রেশন হচ্ছে…" : "লগইন হচ্ছে…";
+    try {
+      const r = reg
+        ? await sb.auth.signUp({ email: v("email"), password: f.pass.value, options: { data: { name: v("name"), phone: v("phone"), dob: v("dob"), address: v("address") } } })
+        : await sb.auth.signInWithPassword({ email: v("email"), password: f.pass.value });
+      if (r.error) err.textContent = r.error.message; else await boot();
+    } catch (e) { err.textContent = e.message || "অনুরোধ সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।"; }
+    finally { if (submitBtn.isConnected) { submitBtn.disabled = false; submitBtn.textContent = reg ? "রেজিস্ট্রেশন সম্পন্ন করুন" : "লগইন করুন"; } }
+  };
+  const fields = reg
+    ? [field("পূর্ণ নাম", f.name), field("মোবাইল নম্বর", f.phone), field("জন্মতারিখ", f.dob), field("ঠিকানা", f.address), field("ইমেইল ঠিকানা", f.email), field("পাসওয়ার্ড", f.pass), field("পাসওয়ার্ড নিশ্চিত করুন", f.pass2)]
+    : [field("ইমেইল ঠিকানা", f.email), field("পাসওয়ার্ড", f.pass)];
+  const actions = el("div", { className: "auth-actions" },
+    el("button", { textContent: reg ? "রেজিস্ট্রেশন সম্পন্ন করুন" : "লগইন করুন", onclick: submit }),
+    ...(reg ? [] : [el("button", { className: "auth-link", textContent: "পাসওয়ার্ড ভুলে গেছেন?", onclick: forgotView })]));
+  const shell = el("div", { className: "auth-shell" },
+    el("div", { className: "auth-brand" }, el("div", { className: "auth-mark", textContent: "🌏" }),
+      el("h2", { textContent: "গ্রুপ চ্যাট" }), el("p", { textContent: "আপনার মানুষগুলোর সঙ্গে সংযুক্ত থাকুন" })),
+    el("section", { className: "auth-card" },
+      el("h3", { className: "auth-title", textContent: reg ? "নতুন অ্যাকাউন্ট তৈরি করুন" : "আপনার অ্যাকাউন্টে প্রবেশ করুন" }),
+      el("p", { className: "auth-subtitle", textContent: reg ? "সঠিক তথ্য দিয়ে ফর্মটি পূরণ করুন।" : "চালিয়ে যেতে আপনার ইমেইল ও পাসওয়ার্ড লিখুন।" }),
+      el("div", { className: "auth-fields" }, ...fields), err, actions,
+      el("p", { className: "auth-note", textContent: reg ? "সব তথ্য সঠিক দিন। পাসওয়ার্ড ভুলে গেলে এই তথ্য দিয়েই যাচাই হবে। অ্যাডমিন অনুমোদন দিলে চ্যাটে প্রবেশ করতে পারবেন।" : "আপনার অ্যাকাউন্টের তথ্য দিয়ে নিরাপদে প্রবেশ করুন।" })),
+    el("div", { className: "auth-back" }, el("button", { className: "auth-link", textContent: "← স্বাগতম স্ক্রিনে ফিরে যান", onclick: homeView })));
+  app.replaceChildren(el("div", { className: "page" }, shell));
+}
+
+function forgotView() {
+  const email = el("input", { type: "email", placeholder: "name@example.com", autocomplete: "email" });
+  const phone = el("input", { type: "tel", placeholder: "01XXXXXXXXX", autocomplete: "tel" });
+  const dob = el("input", { type: "date", autocomplete: "bday" });
+  const err = el("div", { className: "auth-error" });
+  const field = (label, input) => el("label", { className: "auth-field" }, el("span", { className: "lbl", textContent: label }), input);
+  const submit = async () => {
+    err.textContent = "";
+    if (!email.value.trim() || !/^\S+@\S+\.\S+$/.test(email.value.trim()) || !validPhone(phone.value) || !dob.value)
+      return err.textContent = "ইমেইল, মোবাইল নম্বর ও জন্মতারিখ সঠিকভাবে দিন";
+    const btn = actions.querySelector("button"); btn.disabled = true; btn.textContent = "অনুরোধ পাঠানো হচ্ছে…";
+    try {
+      const { error } = await sb.rpc("request_reset", { p_email: email.value.trim(), p_phone: phone.value.replace(/[\s-]/g, ""), p_dob: dob.value });
+      if (error) { err.textContent = error.message; return; }
+      app.replaceChildren(el("div", { className: "page" }, el("div", { className: "auth-shell" },
+        el("div", { className: "auth-brand" }, el("div", { className: "auth-mark", textContent: "✓" }), el("h2", { textContent: "অনুরোধ জমা হয়েছে" }), el("p", { textContent: "আপনার অনুরোধটি গ্রহণ করা হয়েছে" })),
+        el("section", { className: "auth-card" }, el("h3", { className: "auth-title", textContent: "পরবর্তী ধাপ" }),
+          el("p", { className: "auth-subtitle", textContent: "অ্যাডমিন আপনার তথ্য মিলিয়ে দেখবেন। তথ্য সঠিক হলে আপনাকে একটি রিসেট লিংক দেবেন। সেই লিংক ব্যবহার করে নতুন পাসওয়ার্ড সেট করতে পারবেন।" }),
+          el("button", { textContent: "লগইন স্ক্রিনে ফিরুন", onclick: () => formView(false) })))));
+    } catch (e) { err.textContent = e.message || "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।"; }
+    finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = "পাসওয়ার্ড রিসেট অনুরোধ পাঠান"; } }
+  };
+  const actions = el("div", { className: "auth-actions" },
+    el("button", { textContent: "পাসওয়ার্ড রিসেট অনুরোধ পাঠান", onclick: submit }),
+    el("button", { className: "auth-link", textContent: "← লগইনে ফিরে যান", onclick: () => formView(false) }));
+  app.replaceChildren(el("div", { className: "page" }, el("div", { className: "auth-shell" },
+    el("div", { className: "auth-brand" }, el("div", { className: "auth-mark", textContent: "🔐" }),
+      el("h2", { textContent: "পাসওয়ার্ড পুনরুদ্ধার" }), el("p", { textContent: "আপনার অ্যাকাউন্টে আবার প্রবেশের অনুরোধ জানান" })),
+    el("section", { className: "auth-card" },
+      el("h3", { className: "auth-title", textContent: "পরিচয় যাচাই করুন" }),
+      el("p", { className: "auth-subtitle", textContent: "রেজিস্ট্রেশনের সময় দেওয়া তথ্যগুলো হুবহু লিখুন।" }),
+      el("div", { className: "auth-fields" }, field("রেজিস্ট্রেশনের ইমেইল", email), field("রেজিস্ট্রেশনের মোবাইল নম্বর", phone), field("জন্মতারিখ", dob)), err, actions,
+      el("p", { className: "auth-note", textContent: "আপনার তথ্য যাচাইয়ের জন্য অ্যাডমিনের কাছে অনুরোধ পাঠানো হবে।" })))));
+}
+
+function resetView(tk) {
+  const p1 = el("input", { type: "password", placeholder: "নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" });
+  const p2 = el("input", { type: "password", placeholder: "নতুন পাসওয়ার্ড আবার লিখুন" });
+  const err = el("div", { className: "err" });
+  const submit = async () => {
+    err.textContent = "";
+    if (p1.value.length < 6) return err.textContent = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে";
+    if (p1.value !== p2.value) return err.textContent = "দুই পাসওয়ার্ড মিলছে না";
+    const { error } = await sb.rpc("do_reset", { p_token: tk, p_pass: p1.value });
+    if (error) return err.textContent = error.message;
+    history.replaceState(null, "", location.pathname);
+    app.replaceChildren(page(el("div", { className: "logo dark", textContent: "🌏" }),
+      el("h3", { textContent: "পাসওয়ার্ড বদলানো হয়েছে" }),
+      el("button", { textContent: "লগইন করুন", onclick: () => formView(false) })));
+  };
+  app.replaceChildren(page(el("div", { className: "logo dark", textContent: "🌏" }),
+    el("h2", { textContent: "নতুন পাসওয়ার্ড" }), p1, p2, err,
+    el("button", { textContent: "পাসওয়ার্ড বদলান", onclick: submit })));
+}
+const authView = homeView;
+
+function pendingView() {
+  app.replaceChildren(el("div", { className: "box" },
+    el("h3", { textContent: "অ্যাডমিনের অনুমোদনের অপেক্ষায়" }),
+    el("p", { textContent: "আপনার রেজিস্ট্রেশন হয়েছে। অনুমোদন পেলে পেজ রিফ্রেশ করুন।" }),
+    el("button", { textContent: "আবার চেক করুন", onclick: boot }),
+    el("button", { className: "alt", textContent: "লগআউট", onclick: logout })));
+}
+
+async function logout() {
+  if (channel) sb.removeChannel(channel);
+  await sb.auth.signOut(); authView();
+}
+
+function header(title, left, right) {
+  return el("header", {}, left || el("span"), el("b", { textContent: title }), right || el("span"));
+}
+
+function addMsg(box, m) {
+  const mine = m.user_id === me.id;
+  const t = new Date(m.created_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" });
+  const bubble = el("div", { className: "m" + (mine ? " me" : "") },
+    el("small", { textContent: (mine ? "আমি" : m.name) + " · " + t }),
+    el("span", { textContent: m.body }));
+  bubble.append(el("div", { className:"msg-actions" }, el("button", { type:"button", textContent:"কপি", onclick:() => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(() => {}).catch(() => alert("কপি করা যায়নি।")); else alert(m.body); } })));
+  box.append(bubble);
+  box.scrollTop = box.scrollHeight;
+}
+
+const AVC = ["#0b7a75", "#c2410c", "#6d28d9", "#be185d", "#1d4ed8", "#4d7c0f"];
+function avatar(p, big) {
+  const n = (p.name || "?").trim(); let h = 0;
+  for (const c of n) h += c.charCodeAt(0);
+  return el("div", { className: "av" + (big ? " big" : ""), textContent: n.slice(0, 1), style: "background:" + AVC[h % AVC.length] });
+}
+
+function nav(active) {
+  const t = (id, ic, label, fn) => el("button", { className: "tab" + (active === id ? " on" : ""), onclick: fn },
+    el("span", { textContent: ic }), el("small", { textContent: label }));
+  return el("nav", {},
+    t("home", "🏠", "হোম", dashView),
+    t("groups", "💬", "গ্রুপ", groupsView),
+    t("search", "🔎", "সদস্য", memberSearchView),
+    t("requests", "🤝", "অনুরোধ", friendRequestsView),
+    t("me", "👤", "প্রোফাইল", profileView));
+}
+
+function memberHeader(title) {
+  return header(title, el("button", { textContent: "←", onclick: dashView }), el("span", { className:"inline", style:"align-items:center" }, noticeButton(), el("button", { textContent: "হোম", onclick: dashView })));
+}
+function memberIdTag(id) {
+  return el("span", { className: "member-id", textContent: id || "অনুমোদনের পর বরাদ্দ হবে" });
+}
+function memberSearchView() {
+  const query = el("input", { placeholder: "যেমন: GC-000002", autocapitalize: "characters", autocomplete: "off" });
+  const result = el("div");
+  const search = async () => {
+    result.replaceChildren();
+    const id = query.value.trim().toUpperCase();
+    if (!/^GC-\d{6}$/.test(id)) { result.append(el("p", { className: "err", textContent: "সঠিক Member ID লিখুন। উদাহরণ: GC-000002" })); return; }
+    if (READY) {
+      result.append(el("div", { className: "member-note", textContent: "সদস্য অনুসন্ধানের নিরাপদ সার্ভার সংযোগ এখনো যুক্ত করা হয়নি। Backend ধাপে এটি চালু হবে।" }));
+      return;
+    }
+    const { data: people, error } = await sb.from("profiles").select("id,name,member_id,address,role,approved");
+    if (error) { result.append(el("p", { className: "err", textContent: error.message })); return; }
+    const person = (people || []).find(p => p.member_id === id && p.approved === true);
+    if (!person) { result.append(el("div", { className: "member-empty", textContent: "এই Member ID-তে কোনো অনুমোদিত সদস্য পাওয়া যায়নি। ID যাচাই করে আবার চেষ্টা করুন।" })); return; }
+    if (person.id === me.id && (profileVisibility === "private" || !profileLocalPrefs.allowMemberSearch)) { result.append(el("div", { className:"member-empty", textContent:"আপনার বর্তমান Privacy Settings অনুযায়ী প্রোফাইলটি সদস্য অনুসন্ধানে দেখানো হচ্ছে না।" })); return; }
+    if (blockedMemberIds.includes(person.id)) { result.append(el("div", { className:"member-empty", textContent:"এই সদস্যকে আপনি ব্লক করেছেন।" })); return; }
+    result.append(memberProfileCard(person, true));
+  };
+  const runBtn = el("button", { textContent: "খুঁজুন", onclick: search });
+  query.addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+  const pane = el("div", { className: "pane" },
+    el("h3", { textContent: "Member ID দিয়ে খুঁজুন" }),
+    el("p", { className: "member-note", textContent: "শুধু অনুমোদিত সদস্যের পাবলিক প্রোফাইল দেখা যাবে। মোবাইল নম্বর, ইমেইল ও ব্যক্তিগত তথ্য এখানে দেখানো হবে না।" }),
+    el("div", { className: "member-search" }, query, runBtn), result,
+    el("small", { className: "empty", textContent: READY ? "সার্চ UI প্রস্তুত; নিরাপদ সার্ভার অনুসন্ধান পরবর্তী Backend ধাপে যুক্ত হবে।" : "ডেমো মোডে নমুনা সদস্যের Member ID দিয়ে পরীক্ষা করুন: GC-000002 বা GC-000003" }));
+  app.replaceChildren(memberHeader("সদস্য খুঁজুন"), pane, nav("search"));
+}
+function memberProfileCard(person, showAction) {
+  const card = el("section", { className: "member-card" });
+  const meta = el("div", { className: "member-meta" },
+    el("b", { textContent: person.name || "সদস্য" }),
+    el("small", { textContent: ((person.id === me.id || profileLocalPrefs.showAddress) ? (person.address || "ঠিকানা দেওয়া হয়নি") : "ঠিকানা গোপন") + " · " + (person.role === "admin" ? "অ্যাডমিন" : "সদস্য") }),
+    el("div", { style: "margin-top:7px" }, profileLocalPrefs.showMemberId || person.id !== me.id ? memberIdTag(person.member_id) : el("small", { textContent:"Member ID গোপন" })));
+  card.append(avatar(person, false), meta);
+  if (showAction && person.id !== me.id) {
+    const existing = friendRequests.find(r => r.from_id === me.id && r.to_id === person.id && r.status === "pending");
+    const accepted = demoFriends.includes(person.id);
+    const action = accepted
+      ? el("button", { className: "alt", textContent: "বন্ধু হিসেবে যুক্ত", disabled: true })
+      : existing
+        ? el("button", { className: "alt", textContent: "অনুরোধ পাঠানো হয়েছে", disabled: true })
+        : el("button", { textContent: "🤝 বন্ধুত্বের অনুরোধ", onclick: () => {
+            if (READY) { alert("বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।"); return; }
+            friendRequests.push({ id: "local-" + Date.now(), from_id: me.id, to_id: person.id, status: "pending" });
+            action.textContent = "অনুরোধ পাঠানো হয়েছে"; action.disabled = true; action.className = "alt";
+          }});
+    const blockBtn = el("button", { className:"alt", textContent:blockedMemberIds.includes(person.id)?"আনব্লক":"ব্লক", onclick:() => {
+      if (READY) { alert("Block কার্যক্রম Backend Security ধাপে চালু হবে।"); return; }
+      if (blockedMemberIds.includes(person.id)) blockedMemberIds = blockedMemberIds.filter(x => x !== person.id); else blockedMemberIds.push(person.id);
+      alert(blockedMemberIds.includes(person.id) ? "সদস্যকে ব্লক করা হয়েছে (ডেমো)।" : "সদস্যকে আনব্লক করা হয়েছে (ডেমো)।");
+      memberSearchView();
+    }});
+    const restrictBtn = el("button", { className:"alt", textContent:restrictedMemberIds.includes(person.id)?"সীমাবদ্ধতা সরান":"Restrict", onclick:() => {
+      if (READY) { alert("Restrict কার্যক্রম Backend Security ধাপে চালু হবে।"); return; }
+      if (restrictedMemberIds.includes(person.id)) restrictedMemberIds = restrictedMemberIds.filter(x => x !== person.id); else restrictedMemberIds.push(person.id);
+      alert("Restricted list আপডেট হয়েছে (ডেমো)।"); memberSearchView();
+    }});
+    card.append(el("div", { className: "member-actions" }, action, blockBtn, restrictBtn));
+  }
+  return card;
+}
+function myMemberIdView() {
+  const id = me.member_id;
+  app.replaceChildren(memberHeader("আমার Member ID"), el("div", { className: "pane" },
+    el("div", { className: "member-empty" }, avatar(me, true), el("h2", { textContent: me.name }),
+      el("p", { textContent: "আপনার ইউনিক সদস্য পরিচিতি" }), memberIdTag(id)),
+    el("div", { className: "member-note", textContent: id ? "এই ID অন্য সদস্যদের দিতে পারবেন, যাতে তারা আপনাকে খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারে।" : "আপনার অ্যাকাউন্ট অনুমোদিত হলে Member ID বরাদ্দ হবে।" }),
+    el("button", { className: "line", style: "width:100%", textContent: "ID কপি করুন", disabled: !id, onclick: () => navigator.clipboard?.writeText(id).then(() => alert("Member ID কপি হয়েছে")).catch(() => prompt("আপনার Member ID", id)) }), nav("search")));
+}
+function friendRequestsView() {
+  const pane = el("div", { className: "pane" });
+  const incoming = friendRequests.filter(r => r.to_id === me.id && r.status === "pending");
+  const outgoing = friendRequests.filter(r => r.from_id === me.id && r.status === "pending");
+  const personById = async id => {
+    if (!READY) { const { data } = await sb.from("profiles").select("id,name,member_id,address,role,approved"); return (data || []).find(p => p.id === id); }
+    return null;
+  };
+  app.replaceChildren(memberHeader("বন্ধুত্বের অনুরোধ"), pane, nav("requests"));
+  pane.append(el("h3", { textContent: "পাওয়া অনুরোধ · " + incoming.length }));
+  if (!incoming.length) pane.append(el("p", { className: "member-empty", textContent: "নতুন কোনো বন্ধুত্বের অনুরোধ নেই।" }));
+  (async () => {
+    for (const r of incoming) {
+      const p = await personById(r.from_id); if (!p) continue;
+      const card = memberProfileCard(p, false);
+      card.append(el("div", { className: "member-actions" },
+        el("button", { textContent: "গ্রহণ করুন", onclick: () => { if (READY) return alert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "accepted"; demoFriends.push(p.id); friendRequestsView(); } }),
+        el("button", { className: "alt", textContent: "প্রত্যাখ্যান", onclick: () => { if (READY) return alert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "declined"; friendRequestsView(); } })));
+      pane.append(card);
+    }
+    pane.append(el("h3", { textContent: "পাঠানো অনুরোধ · " + outgoing.length }));
+    if (!outgoing.length) pane.append(el("p", { className: "member-empty", textContent: "আপনি এখনো কোনো অনুরোধ পাঠাননি।" }));
+    for (const r of outgoing) {
+      const p = await personById(r.to_id); if (!p) continue;
+      const card = memberProfileCard(p, false);
+      card.append(el("div", { className: "member-actions" }, el("button", { className: "alt", textContent: "অনুরোধ বাতিল", onclick: () => { if (READY) return alert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "cancelled"; friendRequestsView(); } })));
+      pane.append(card);
+    }
+    pane.append(el("div", { className: "member-note", textContent: READY ? "অনুরোধ গ্রহণ, প্রত্যাখ্যান ও বাতিলের সার্ভার কার্যক্রম Backend ধাপে যুক্ত হবে।" : "ডেমো মোড: অনুরোধের পরিবর্তন শুধু এই পেজের সাময়িক অবস্থায় থাকে; রিফ্রেশ করলে মুছে যাবে।" }));
+  })();
+}
+function friendsView() {
+  const pane = el("div", { className: "pane" });
+  app.replaceChildren(memberHeader("আমার বন্ধুরা"), pane, nav("requests"));
+  if (READY) { pane.append(el("div", { className: "member-note", textContent: "বন্ধু তালিকার নিরাপদ সার্ভার সংযোগ Backend ধাপে যুক্ত হবে।" })); return; }
+  const ids = [...new Set(demoFriends)];
+  if (!ids.length) { pane.append(el("div", { className: "member-empty", textContent: "এখনো আপনার বন্ধু তালিকায় কেউ যুক্ত হয়নি। সদস্য খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারেন।" })); return; }
+  sb.from("profiles").select("id,name,member_id,address,role,approved").then(({ data }) => {
+    (data || []).filter(p => ids.includes(p.id) && p.approved).forEach(p => pane.append(memberProfileCard(p, false)));
+  });
+}
+
+function clockCard() {
+  let ticks = "";
+  for (let i = 0; i < 60; i++) {
+    const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 40 : 43, r2 = 46;
+    ticks += `<line x1="${50 + r1 * Math.sin(a)}" y1="${50 - r1 * Math.cos(a)}" x2="${50 + r2 * Math.sin(a)}" y2="${50 - r2 * Math.cos(a)}" stroke="#fff" stroke-opacity="${big ? 0.9 : 0.4}" stroke-width="${big ? 1.6 : 0.7}"/>`;
+  }
+  const nums = [["১২", 50, 24.5], ["৩", 77, 52.5], ["৬", 50, 82], ["৯", 23, 52.5]]
+    .map(n => `<text x="${n[1]}" y="${n[2]}" fill="#fff" font-size="7.5" text-anchor="middle">${n[0]}</text>`).join("");
+  const box = el("div", { className: "clock" });
+  box.innerHTML = `<svg viewBox="0 0 100 100" width="130" height="130" aria-hidden="true">
+    <circle cx="50" cy="50" r="48" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>${ticks}${nums}
+    <line class="hh" x1="50" y1="50" x2="50" y2="30" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+    <line class="mm" x1="50" y1="50" x2="50" y2="20" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    <line class="ss" x1="50" y1="56" x2="50" y2="14" stroke="#ffd166" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="2.8" fill="#ffd166"/></svg>
+    <div class="dg"><div class="tm"></div><div class="ap"></div><div class="dt"></div></div>`;
+  const q = c => box.querySelector(c);
+  const rot = (c, a) => q(c).setAttribute("transform", "rotate(" + a + " 50 50)");
+  const timeF = new Intl.DateTimeFormat("bn-BD", { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+  const dateF = new Intl.DateTimeFormat("bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const tick = () => {
+    const d = new Date(), sec = d.getSeconds();
+    rot(".ss", sec * 6); rot(".mm", d.getMinutes() * 6 + sec * 0.1); rot(".hh", (d.getHours() % 12) * 30 + d.getMinutes() * 0.5);
+    const parts = timeF.formatToParts(d);
+    q(".tm").textContent = parts.filter(p => p.type !== "dayPeriod").map(p => p.value).join("").trim();
+    q(".ap").textContent = (parts.find(p => p.type === "dayPeriod") || {}).value || "";
+    q(".dt").textContent = dateF.format(d);
+  };
+  tick();
+  const id = setInterval(() => { if (!box.isConnected) clearInterval(id); else tick(); }, 1000);
+  return box;
+}
+
+async function dashView() {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const body = el("div", { className: "pane" });
+  app.replaceChildren(header("🌏 হোম", null, el("span", { className:"inline", style:"align-items:center" }, noticeButton(), el("button", { textContent: "লগআউট", onclick: logout }))), body, nav("home"));
+  body.append(el("div", { className: "hero2" }, avatar(me, true),
+    el("div", {}, el("small", { textContent: "আসসালামু আলাইকুম" }), el("h2", { textContent: me.name }),
+      el("small", { textContent: me.role === "admin" ? "অ্যাডমিন" : "সদস্য" }))));
+  const idValue = me.member_id || "অনুমোদনের অপেক্ষায়";
+  body.append(el("section", { className: "dash-id" },
+    el("div", {}, el("small", { textContent: "আপনার Member ID" }), el("b", { textContent: idValue })),
+    el("button", { className: "line", textContent: "বিস্তারিত", onclick: myMemberIdView })));
+  body.append(el("div", { className: "nav-quick" },
+    el("button", { className: "line", textContent: "🔎 সদস্য খুঁজুন", onclick: memberSearchView }),
+    el("button", { className: "line", textContent: "🤝 অনুরোধ", onclick: friendRequestsView }),
+    el("button", { className: "line", textContent: "👥 বন্ধুরা", onclick: friendsView })));
+  body.append(clockCard());
+  const tile = (ic, t, fn) => el("button", { className: "tile", onclick: fn }, el("span", { textContent: ic }), el("b", { textContent: t }));
+  const grid = el("div", { className: "grid2" },
+    tile("💬", "গ্রুপ চ্যাট", groupsView),
+    tile("🔎", "সদস্য খুঁজুন", memberSearchView),
+    tile("🤝", "বন্ধুত্বের অনুরোধ", friendRequestsView),
+    tile("🪪", "আমার Member ID", myMemberIdView),
+    tile("👥", "আমার বন্ধুরা", friendsView),
+    tile("👤", "আমার প্রোফাইল", profileView),
+    tile("🔔", "নোটিফিকেশন", notificationsView),
+    tile("⚙️", "নোটিফিকেশন সেটিংস", notificationPreferencesView));
+  if (me.role === "admin") grid.append(tile("⚙️", "অ্যাডমিন প্যানেল", adminView), tile("🛡️", "গ্রুপ পরিচালনা", groupAdminDashboard));
+  const info = el("p", { className: "empty", textContent: "…" });
+  body.append(grid, info);
+  const { data: gs } = await sb.from("groups").select("*");
+  info.textContent = gs && gs.length ? "আপনার গ্রুপ: " + gs.length + "টি" : "আপনাকে এখনো কোনো গ্রুপে যোগ করা হয়নি";
+  if (me.role === "admin") {
+    const [{ data: p }, { data: r }] = await Promise.all([sb.from("profiles").select("id").eq("approved", false), sb.from("reset_requests").select("status")]);
+    const n = (p || []).length + (r || []).filter(x => x.status !== "done").length;
+    if (n) body.insertBefore(el("div", { className: "alert", textContent: n + "টি কাজ অপেক্ষায় (অনুমোদন বা পাসওয়ার্ড অনুরোধ)। দেখতে চাপুন।", onclick: adminView }), grid);
+  }
+}
+
+function profileView() {
+  const kv = (k, v) => el("div", { className: "kv" }, el("small", { textContent: k }), el("span", { textContent: v || "-" }));
+  const photo = avatar(me, true);
+  if (profilePhotoPreview) photo.style.background = "center/cover no-repeat url('" + profilePhotoPreview + "')";
+  const photoBtn = el("button", { className:"profile-photo-edit", textContent:"📷", title:"প্রোফাইল ছবি পরিবর্তন" });
+  photoBtn.onclick = profilePhotoView;
+  app.replaceChildren(header("আমার প্রোফাইল", null, el("button", { textContent: "সম্পাদনা", onclick: editProfile })),
+    el("div", { className: "pane" },
+      el("section", { className: "profile-cover" },
+        el("div", { className:"profile-photo-wrap" }, photo, photoBtn),
+        el("h2", { style: "margin:8px 0 2px", textContent: me.name }),
+        el("small", { textContent: me.role === "admin" ? "অ্যাডমিন" : "সদস্য" }),
+        el("div", { style:"margin-top:9px" }, memberIdTag(me.member_id))),
+      el("div", { className: "profile-actions" },
+        el("button", { className: "line", textContent: "🪪 আমার Member ID", onclick: myMemberIdView }),
+        el("button", { className: "line", textContent: "🤝 বন্ধুত্বের অনুরোধ", onclick: friendRequestsView })),
+      el("section", { className:"profile-section" }, el("h3", { textContent:"ব্যক্তিগত তথ্য" }),
+        kv("মোবাইল", me.phone), kv("ইমেইল", me.email), kv("জন্মতারিখ", me.dob), kv("ঠিকানা", me.address)),
+      el("section", { className:"profile-section" }, el("h3", { textContent:"প্রোফাইল ও অ্যাকাউন্ট" }),
+        profileMenu("✏️", "প্রোফাইল সম্পাদনা", "নাম, মোবাইল ও ঠিকানা", editProfile),
+        profileMenu("🛡️", "Privacy Controls", "আপনার তথ্য কে দেখতে পারবে", privacyControlsView),
+        profileMenu("⚙️", "অ্যাকাউন্ট সেটিংস", "পাসওয়ার্ড ও অ্যাকাউন্ট নিরাপত্তা", accountSettingsView)),
+      el("button", { className: "alt", style: "margin:8px 0 12px;width:100%;border:1px solid var(--bd)", textContent: "লগআউট", onclick: logout })),
+    nav("me"));
+}
+
+function profileMenu(icon, title, sub, fn) {
+  return el("button", { className:"profile-menu", onclick:fn },
+    el("span", { className:"pm-icon", textContent:icon }),
+    el("span", { className:"pm-copy" }, el("b", { textContent:title }), el("small", { textContent:sub })),
+    el("span", { textContent:"›", style:"font-size:24px;color:var(--mut)" }));
+}
+
+function profilePhotoView() {
+  const picker = el("input", { type:"file", accept:"image/png,image/jpeg,image/webp", style:"width:100%" });
+  const preview = el("div", { className:"profile-photo-wrap", style:"margin:12px auto" }, avatar(me,true));
+  const note = el("div", { className:"profile-hint", textContent:"ছবিটি শুধু এই ব্রাউজার সেশনের প্রিভিউ হিসেবে দেখা যাবে। স্থায়ীভাবে সংরক্ষণ ও সবার কাছে দেখানোর জন্য পরে নিরাপদ Storage Backend যুক্ত করতে হবে।" });
+  picker.onchange = () => {
+    const f = picker.files && picker.files[0]; if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5*1024*1024) { alert("JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।"); picker.value=""; return; }
+    if (profilePhotoPreview) URL.revokeObjectURL(profilePhotoPreview);
+    profilePhotoPreview = URL.createObjectURL(f);
+    preview.replaceChildren(el("img", { src:profilePhotoPreview, alt:"প্রোফাইল ছবির প্রিভিউ", style:"width:94px;height:94px;border-radius:50%;object-fit:cover;border:4px solid var(--card)" }));
+  };
+  app.replaceChildren(header("প্রোফাইল ছবি", el("button", { textContent:"←", onclick:profileView })),
+    el("div", { className:"pane" }, el("h3", { textContent:"ছবি নির্বাচন করুন" }), preview, picker, note,
+      el("button", { style:"width:100%;margin-top:8px", textContent:"প্রিভিউসহ প্রোফাইলে ফিরুন", onclick:profileView }),
+      el("button", { className:"alt", style:"width:100%;margin-top:6px", textContent:"ছবি সরান", onclick:() => { if(profilePhotoPreview) URL.revokeObjectURL(profilePhotoPreview); profilePhotoPreview=""; profileView(); } })));
+}
+
+function privacyControlsView() {
+  const pane = el("div", { className:"pane" });
+  pane.append(el("section", { className:"profile-section" },
+    el("h3", { textContent:"প্রোফাইলের দৃশ্যমানতা" }),
+    el("p", { className:"profile-hint", textContent:"আপনার প্রোফাইল অন্য সদস্যদের কাছে কীভাবে প্রদর্শিত হবে তা নির্বাচন করুন।" }),
+    (() => {
+      const choices = el("div", { className:"privacy-choice" });
+      [["public","🌐","Public Profile","অনুমোদিত সদস্যরা সীমিত তথ্য দেখতে পারবে।"],["private","🔒","Private Profile","সদস্য অনুসন্ধানে আপনার প্রোফাইল গোপন থাকবে।"]].forEach(([value,icon,title,desc]) => {
+        const b = el("button", { className:profileVisibility===value?"selected":"", type:"button" }, el("b", { textContent:icon+" "+title }), el("small", { textContent:desc }));
+        b.onclick = () => { profileVisibility=value; privacyControlsView(); };
+        choices.append(b);
+      });
+      return choices;
+    })()));
+  const rows = [
+    ["showMemberId","Member ID দেখান","আপনার প্রোফাইলে Member ID দেখানোর পছন্দ।"],
+    ["showAddress","শহর/ঠিকানা দেখান","পাবলিক প্রোফাইলে শহর/ঠিকানা দেখানোর পছন্দ।"],
+    ["allowMemberSearch","সদস্য অনুসন্ধানে পাওয়া যাবে","অন্য সদস্যরা Member ID দিয়ে আপনাকে খুঁজতে পারবে।"],
+    ["showOnlineStatus","Online Status দেখান","আপনার অনলাইন অবস্থা অন্যদের দেখানোর পছন্দ।"],
+    ["readReceipts","Read Receipts","মেসেজ পড়ার অবস্থা দেখানোর পছন্দ।"]
+  ];
+  const settings = el("section", { className:"profile-section" }, el("h3", { textContent:"তথ্য ও কার্যকলাপ নিয়ন্ত্রণ" }));
+  rows.forEach(([key,title,desc]) => {
+    const btn = el("button", { className:"profile-toggle" + (profileLocalPrefs[key] ? " on" : ""), role:"switch", "aria-checked":String(!!profileLocalPrefs[key]), "aria-label":title });
+    btn.onclick = () => { profileLocalPrefs[key]=!profileLocalPrefs[key]; btn.classList.toggle("on",profileLocalPrefs[key]); btn.setAttribute("aria-checked",String(profileLocalPrefs[key])); };
+    settings.append(el("div", { className:"profile-setting" }, el("div", {}, el("b", { textContent:title }), el("small", { textContent:desc })), btn));
+  });
+  pane.append(settings);
+  const manage = el("section", { className:"profile-section" }, el("h3", { textContent:"সদস্য নিয়ন্ত্রণ" }));
+  const blocked = el("button", { className:"profile-menu", onclick:() => privacyPeopleView("blocked") }, el("span", { className:"pm-icon", textContent:"🚫" }), el("span", { className:"pm-copy" }, el("b", { textContent:"Blocked Members" }), el("small", { textContent:"ব্লক করা সদস্যদের দেখুন ও আনব্লক করুন" })), el("span", { className:"privacy-count", textContent:blockedMemberIds.length+" জন" }));
+  const restricted = el("button", { className:"profile-menu", onclick:() => privacyPeopleView("restricted") }, el("span", { className:"pm-icon", textContent:"⛔" }), el("span", { className:"pm-copy" }, el("b", { textContent:"Restricted Members" }), el("small", { textContent:"সীমাবদ্ধ তালিকা পরিচালনা করুন" })), el("span", { className:"privacy-count", textContent:restrictedMemberIds.length+" জন" }));
+  manage.append(blocked, restricted); pane.append(manage);
+  pane.append(el("div", { className:"privacy-warning", textContent:"গুরুত্বপূর্ণ: Public/Private, Block ও Restrict নিয়ন্ত্রণগুলো বর্তমানে এই ব্রাউজার সেশনের UI ডেমো। এগুলো সার্ভারে সংরক্ষিত নয় এবং অন্য ব্যবহারকারীর অ্যাক্সেস বাস্তবে আটকায় না। প্রকৃত গোপনীয়তার জন্য Backend RLS ও server-side authorization আবশ্যক। মোবাইল নম্বর ও ইমেইল পাবলিক সদস্য অনুসন্ধানে প্রকাশ করা হবে না।" }));
+  app.replaceChildren(header("Privacy Controls", el("button", { textContent:"←", onclick:profileView })), pane, nav("me"));
+}
+
+async function privacyPeopleView(mode) {
+  const isBlocked = mode === "blocked", ids = isBlocked ? blockedMemberIds : restrictedMemberIds;
+  const title = isBlocked ? "Blocked Members" : "Restricted Members";
+  const pane = el("div", { className:"pane" });
+  pane.append(el("p", { className:"profile-hint", textContent:isBlocked ? "ব্লক করা সদস্যদের তালিকা। ডেমো মোডে তালিকা শুধু এই সেশনে থাকবে।" : "সীমাবদ্ধ সদস্যদের তালিকা। বাস্তব সীমাবদ্ধতা Backend পর্যায়ে প্রয়োগ করতে হবে।" }));
+  const peopleBox = el("div"); pane.append(peopleBox);
+  const { data: people = [], error } = await sb.from("profiles").select("id,name,member_id,role,approved");
+  if (error) peopleBox.append(el("p", { className:"err", textContent:error.message }));
+  const visible = (people || []).filter(p => p.id !== me.id && p.approved && ids.includes(p.id));
+  if (!visible.length) peopleBox.append(el("div", { className:"member-empty", textContent:"এই তালিকায় এখনো কেউ নেই।" }));
+  visible.forEach(person => {
+    const line = el("div", { className:"privacy-person" }, avatar(person,false), el("div", {}, el("b", { textContent:person.name||"সদস্য" }), el("small", { textContent:person.member_id||"Member ID নেই" })));
+    line.append(el("button", { className:"alt line", textContent:isBlocked?"আনব্লক":"সরান", onclick:() => {
+      if (READY) { alert("এই পরিবর্তন Backend Security ধাপে চালু হবে।"); return; }
+      const list = isBlocked ? blockedMemberIds : restrictedMemberIds;
+      const i = list.indexOf(person.id); if(i>=0) list.splice(i,1); privacyPeopleView(mode);
+    }})); peopleBox.append(line);
+  });
+  const addTitle = el("h3", { textContent:isBlocked?"সদস্য ব্লক করুন":"সদস্য সীমাবদ্ধ করুন" }); pane.append(addTitle);
+  (people || []).filter(p => p.id !== me.id && p.approved && !ids.includes(p.id)).forEach(person => {
+    const line = el("div", { className:"privacy-person" }, avatar(person,false), el("div", {}, el("b", { textContent:person.name||"সদস্য" }), el("small", { textContent:person.member_id||"Member ID নেই" })));
+    line.append(el("button", { textContent:"যুক্ত করুন", onclick:() => {
+      if (READY) { alert("এই পরিবর্তন Backend Security ধাপে চালু হবে।"); return; }
+      ids.push(person.id); privacyPeopleView(mode);
+    }})); peopleBox.append(line);
+  });
+  pane.append(el("div", { className:"privacy-warning", textContent:"এই তালিকার পরিবর্তন ডেমো মোডে সাময়িক। বাস্তব Block/Restrict কার্যকর করতে সার্ভার-সাইড নিয়ম, মেসেজিং সীমা এবং রিপোর্ট/আপিল প্রক্রিয়া যুক্ত করতে হবে।" }));
+  app.replaceChildren(header(title, el("button", { textContent:"←", onclick:privacyControlsView })), pane, nav("me"));
+}
+
+function accountSettingsView() {
+  const pane = el("div", { className:"pane" });
+  pane.append(el("section", { className:"profile-section" }, el("h3", { textContent:"অ্যাকাউন্ট তথ্য" }),
+    el("div", { className:"kv" }, el("small", { textContent:"ইমেইল" }), el("span", { textContent:me.email || "-" })),
+    el("div", { className:"kv" }, el("small", { textContent:"অ্যাকাউন্টের ধরন" }), el("span", { textContent:me.role === "admin" ? "অ্যাডমিন" : "সদস্য" })),
+    el("div", { className:"kv" }, el("small", { textContent:"অনুমোদন" }), el("span", { textContent:me.approved ? "অনুমোদিত" : "অপেক্ষমাণ" }))));
+  pane.append(el("section", { className:"profile-section" }, el("h3", { textContent:"পাসওয়ার্ড ও নিরাপত্তা" }),
+    profileMenu("🔐", "পাসওয়ার্ড রিসেট অনুরোধ", "পরিচয় যাচাই করে নতুন পাসওয়ার্ড সেট করুন", forgotView),
+    profileMenu("🚪", "সব ডিভাইস থেকে লগআউট", "বর্তমান সেশন বন্ধ করুন", async () => { if(confirm("আপনি কি লগআউট করতে চান?")) await logout(); })));
+  pane.append(el("div", { className:"profile-hint", textContent:"পাসওয়ার্ড পরিবর্তনের জন্য বিদ্যমান পরিচয় যাচাই ও রিসেট প্রক্রিয়া ব্যবহার হবে। ডিভাইস-ভিত্তিক সেশন তালিকা ও সব ডিভাইস থেকে রিমোট লগআউট সুবিধা এখনো তৈরি হয়নি।" }));
+  app.replaceChildren(header("অ্যাকাউন্ট সেটিংস", el("button", { textContent:"←", onclick:profileView })), pane, nav("me"));
+}
+
+function editProfile() {
+  const name = el("input", { value: me.name || "", placeholder: "পূর্ণ নাম" });
+  const phone = el("input", { type: "tel", value: me.phone || "", placeholder: "মোবাইল নম্বর" });
+  const address = el("input", { value: me.address || "", placeholder: "ঠিকানা" });
+  const err = el("div", { className: "err" });
+  const save = async () => {
+    err.textContent = "";
+    if (name.value.trim().length < 3) return err.textContent = "পূর্ণ নাম লিখুন";
+    if (!validPhone(phone.value)) return err.textContent = "সঠিক মোবাইল নম্বর দিন";
+    if (address.value.trim().length < 3) return err.textContent = "ঠিকানা লিখুন";
+    const v = { p_name: name.value.trim(), p_phone: phone.value.replace(/[\s-]/g, ""), p_address: address.value.trim() };
+    const { error } = await sb.rpc("update_my_profile", v);
+    if (error) return err.textContent = error.message;
+    Object.assign(me, { name: v.p_name, phone: v.p_phone, address: v.p_address });
+    profileView();
+  };
+  app.replaceChildren(header("তথ্য সম্পাদনা", el("button", { textContent: "←", onclick: profileView })),
+    el("div", { className: "pane" }, el("div", { className: "box", style: "gap:10px" }, name, phone, address, err,
+      el("button", { textContent: "সংরক্ষণ করুন", onclick: save }),
+      el("small", { textContent: "ইমেইল ও জন্মতারিখ বদলানো যাবে না, কারণ এগুলো পরিচয় যাচাইয়ে লাগে।" }))));
+}
+
+async function groupsView() {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const list = el("div", { className: "list" });
+  const search = el("input", { placeholder: "গ্রুপের নাম লিখে খুঁজুন…", autocomplete: "off" });
+  const count = el("div", { className: "group-count" }, el("span", { textContent: "আপনার কথোপকথন" }), el("span", { textContent: "গ্রুপ লোড হচ্ছে…" }));
+  const countLabel = count.lastChild;
+  const items = [];
+  const renderFilter = () => {
+    const q = search.value.trim().toLocaleLowerCase();
+    let shown = 0;
+    items.forEach(item => {
+      const match = item.name.toLocaleLowerCase().includes(q);
+      item.node.style.display = match ? "flex" : "none";
+      if (match) shown++;
+    });
+    countLabel.textContent = shown + "টি গ্রুপ";
+    let empty = list.querySelector(".group-filter-empty");
+    if (!shown && items.length) {
+      if (!empty) { empty = el("p", { className: "empty group-filter-empty", textContent: "এই নামে কোনো গ্রুপ পাওয়া যায়নি।" }); list.append(empty); }
+    } else if (empty) empty.remove();
+  };
+  search.addEventListener("input", renderFilter);
+  const tools = el("div", { className: "group-tools" }, search, count);
+  app.replaceChildren(
+    header("🌏 গ্রুপসমূহ",
+      me.role === "admin" ? el("span", { className:"inline" }, el("button", { textContent:"＋ গ্রুপ তৈরি", onclick:createGroupView }), el("button", { textContent:"অ্যাডমিন", onclick:adminView })) : null,
+      el("button", { textContent: "লগআউট", onclick: logout })),
+    tools, list, nav("groups"));
+  const { data: gs, error } = await sb.from("groups").select("*").order("created_at", { ascending: false });
+  if (error) { list.append(el("p", { className: "empty", textContent: "গ্রুপ লোড করা যায়নি: " + error.message })); return; }
+  if (!gs || !gs.length) {
+    countLabel.textContent = "০টি গ্রুপ";
+    list.append(el("div", { className: "empty" }, el("div", { style: "font-size:42px;margin-bottom:8px", textContent: "💬" }), el("b", { textContent: "এখনো কোনো গ্রুপ নেই" }), el("p", { textContent: me.role === "admin" ? "অ্যাডমিন প্যানেল থেকে প্রথম গ্রুপ তৈরি করুন।" : "আপনাকে কোনো গ্রুপে যুক্ত করা হলে এখানে দেখা যাবে।" })));
+    return;
+  }
+  for (const g of gs) {
+    const preview = el("small", { className: "group-preview", textContent: "সর্বশেষ মেসেজ দেখা হচ্ছে…" });
+    const time = el("small", { textContent: "" });
+    const node = el("div", { className: "group-item", role: "button", tabindex: "0", onclick: () => chatView(g) },
+      el("div", { className: "group-avatar", textContent: (g.name || "গ্রুপ").slice(0, 1) }),
+      el("div", { className: "group-main" }, el("b", { textContent: g.name }), preview),
+      el("div", { className: "group-side" }, time, el("span", { className: "group-arrow", textContent: "›" })));
+    node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chatView(g); } });
+    list.append(node);
+    items.push({ name: g.name || "", node });
+    sb.from("messages").select("body,name,created_at").eq("group_id", g.id).order("created_at", { ascending: false }).limit(1)
+      .then(({ data }) => {
+        const m = data && data[0];
+        preview.textContent = m ? (m.name || "সদস্য") + ": " + m.body : "এখনো কোনো মেসেজ নেই — কথা শুরু করুন";
+        if (m && m.created_at) time.textContent = new Date(m.created_at).toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
+      });
+  }
+  renderFilter();
+}
+
+function createGroupView() {
+  if (!me || me.role !== "admin") return alert("শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।");
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  let chosenIcon = "👥";
+  const name = el("input", { placeholder:"যেমন: বন্ধু মহল", maxlength:"60", required:true });
+  const description = el("textarea", { placeholder:"গ্রুপের উদ্দেশ্য বা সংক্ষিপ্ত পরিচিতি লিখুন…", maxlength:"240" });
+  const previewMark = el("div", { className:"gc-preview-mark", textContent:chosenIcon });
+  const previewName = el("b", { textContent:"নতুন গ্রুপের নাম" });
+  const previewDesc = el("small", { textContent:"গ্রুপের সংক্ষিপ্ত পরিচিতি এখানে দেখা যাবে" });
+  const preview = el("div", { className:"gc-preview" }, previewMark, el("div", {}, previewName, previewDesc));
+  const iconOptions = el("div", { className:"gc-icon-options" });
+  ["👥","💬","🎓","⚽","🏡","🎯","🌿","❤️"].forEach(icon => {
+    const b = el("button", { type:"button", className:icon===chosenIcon?"selected":"", textContent:icon, title:icon });
+    b.onclick=()=>{chosenIcon=icon;previewMark.textContent=icon;iconOptions.querySelectorAll("button").forEach(x=>x.classList.toggle("selected",x===b));};
+    iconOptions.append(b);
+  });
+  name.addEventListener("input",()=>previewName.textContent=name.value.trim()||"নতুন গ্রুপের নাম");
+  description.addEventListener("input",()=>previewDesc.textContent=description.value.trim()||"গ্রুপের সংক্ষিপ্ত পরিচিতি এখানে দেখা যাবে");
+  const status=el("p",{className:"err","aria-live":"polite"});
+  const save=el("button",{textContent:"গ্রুপ তৈরি করুন",onclick:async()=>{
+    const groupName=name.value.trim();
+    if(!groupName){status.textContent="গ্রুপের নাম লিখুন।";name.focus();return;}
+    save.disabled=true;save.textContent="তৈরি হচ্ছে…";status.textContent="";
+    // Keep the existing groups table contract: only the established name field is written.
+    const {data,error}=await sb.from("groups").insert({name:groupName});
+    if(error){status.textContent=error.message;save.disabled=false;save.textContent="আবার চেষ্টা করুন";return;}
+    if(data) groupLocalMeta[data.id]={icon:chosenIcon,description:description.value.trim()};
+    if(data && !READY) addLocalNotification({type:"group",title:"নতুন গ্রুপ তৈরি হয়েছে",body:groupName});
+    if(data) groupDetailsView(data); else groupsView();
+  }});
+  const pane=el("div",{className:"pane"},el("div",{className:"gc-form"},
+    el("div",{className:"gc-note",textContent:"গ্রুপের নাম সংরক্ষণ করা হবে। ছবি/আইকন ও পরিচিতি এই সংস্করণে শুধু বর্তমান পেজের প্রিভিউ; স্থায়ীভাবে সংরক্ষণ পরবর্তী Backend ধাপে হবে।"}),
+    el("div",{className:"gc-field"},el("label",{textContent:"গ্রুপের আইকন"}),iconOptions),
+    el("div",{className:"gc-field"},el("label",{textContent:"গ্রুপের নাম *"}),name),
+    el("div",{className:"gc-field"},el("label",{textContent:"গ্রুপের পরিচিতি"}),description),
+    el("div",{className:"gc-field"},el("label",{textContent:"লাইভ প্রিভিউ"}),preview),status,save));
+  app.replaceChildren(header("নতুন গ্রুপ",el("button",{textContent:"←",onclick:groupsView}),noticeButton()),pane);
+}
+
+async function inviteGroupView(g) {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const pane=el("div",{className:"pane"});
+  const selected=new Set(groupInviteDrafts[g.id]||[]);
+  const search=el("input",{placeholder:"সদস্যের নাম বা Member ID খুঁজুন…",style:"width:100%;margin:8px 0 12px"});
+  const people=el("div");
+  const summary=el("div",{className:"gc-note",textContent:"০ জন নির্বাচিত"});
+  const updateSummary=()=>{summary.textContent=selected.size+" জন নির্বাচিত";};
+  const [{data:profiles,error:pErr},{data:members,error:mErr}]=await Promise.all([
+    sb.from("profiles").select("id,name,member_id").eq("approved",true),
+    sb.from("group_members").select("user_id").eq("group_id",g.id)
+  ]);
+  if(pErr||mErr){pane.append(el("p",{className:"empty",textContent:"সদস্য তালিকা লোড করা যায়নি।"}));}
+  else {
+    const existing=new Set((members||[]).map(x=>x.user_id));
+    const available=(profiles||[]).filter(p=>p.id!==me.id&&!existing.has(p.id));
+    const render=()=>{
+      const q=search.value.trim().toLocaleLowerCase();
+      people.replaceChildren();
+      const filtered=available.filter(p=>(p.name||"").toLocaleLowerCase().includes(q)||(p.member_id||"").toLocaleLowerCase().includes(q));
+      if(!filtered.length) people.append(el("p",{className:"empty",textContent:"নতুন আমন্ত্রণের জন্য কোনো সদস্য পাওয়া যায়নি।"}));
+      filtered.forEach(p=>{
+        const cb=el("input",{type:"checkbox",checked:selected.has(p.id),"aria-label":(p.name||"সদস্য")+" নির্বাচন"});
+        cb.onchange=()=>{cb.checked?selected.add(p.id):selected.delete(p.id);groupInviteDrafts[g.id]=[...selected];updateSummary();};
+        people.append(el("label",{className:"gc-person"},avatar({name:p.name||"স"}),el("div",{},el("b",{textContent:p.name||"সদস্য"}),el("small",{textContent:p.member_id||"Member ID নেই"})),cb));
+      });
+    };
+    search.addEventListener("input",render);render();
+  }
+  const message=`আপনাকে “${g.name}” গ্রুপে যোগ দেওয়ার জন্য আমন্ত্রণ জানানো হচ্ছে।`;
+  const copy=el("button",{className:"line",textContent:"আমন্ত্রণ বার্তা কপি করুন",onclick:()=>{
+    const done=()=>{copy.textContent="কপি হয়েছে";};
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(message).then(done).catch(()=>prompt("আমন্ত্রণ বার্তা কপি করুন",message));
+    else prompt("আমন্ত্রণ বার্তা কপি করুন",message);
+  }});
+  const prepare=el("button",{textContent:"নির্বাচিত আমন্ত্রণ প্রস্তুত করুন",onclick:()=>{
+    groupInviteDrafts[g.id]=[...selected];
+    alert(selected.size?selected.size+" জনের আমন্ত্রণ তালিকা ডেমো হিসেবে প্রস্তুত হয়েছে। বাস্তব আমন্ত্রণ পাঠানো এখনো চালু হয়নি।":"আগে অন্তত একজন সদস্য নির্বাচন করুন।");
+  }});
+  pane.append(el("section",{className:"group-cover"},el("div",{className:"group-cover-mark",textContent:(groupLocalMeta[g.id]?.icon||g.name||"G").slice(0,1)}),el("h2",{textContent:g.name}),el("p",{textContent:"সদস্যদের আমন্ত্রণ জানান"})),
+    el("div",{className:"gc-note",textContent:"এখানে অনুমোদিত সদস্য নির্বাচন করে আমন্ত্রণের খসড়া তৈরি করতে পারবেন। বাস্তব Invitation Link, নোটিফিকেশন বা যোগদানের অনুমতি Backend পর্যায়ে নিরাপদভাবে যুক্ত হবে।"}),
+    search,summary,people,el("div",{className:"acts",style:"margin-top:14px"},prepare,copy,el("button",{className:"alt",textContent:"গ্রুপে ফিরে যান",onclick:()=>groupDetailsView(g)})));
+  app.replaceChildren(header("সদস্য আমন্ত্রণ",el("button",{textContent:"←",onclick:()=>groupDetailsView(g)}),noticeButton()),pane);
+}
+
+async function groupDetailsView(g) {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const pane = el("div", { className: "pane" });
+  const pref = groupLocalPrefs[g.id] || (groupLocalPrefs[g.id] = { muted:false, preview:true });
+  const [{ data: ms, error: memberError }, { data: members }] = await Promise.all([
+    sb.from("group_members").select("user_id").eq("group_id", g.id),
+    sb.from("profiles").select("id,name,member_id").eq("approved", true)
+  ]);
+  const memberIds = new Set((ms || []).map(x => x.user_id));
+  const visibleMembers = (members || []).filter(x => memberIds.has(x.id));
+  const cover = el("section", { className:"group-cover" },
+    el("div", { className:"group-cover-mark", textContent:groupLocalMeta[g.id]?.icon || (g.name || "গ্রুপ").slice(0,1) }),
+    el("h2", { textContent:g.name || "নামহীন গ্রুপ" }),
+    el("p", { textContent:"গ্রুপের তথ্য, সদস্য ও পছন্দসমূহ" }));
+  const info = el("div", { className:"group-info-grid" },
+    el("div", { className:"group-info-tile" }, el("small", { textContent:"মোট সদস্য" }), el("b", { textContent:memberError ? "—" : String(visibleMembers.length) + " জন" })),
+    el("div", { className:"group-info-tile" }, el("small", { textContent:"গ্রুপ আইডি" }), el("b", { textContent:"#" + g.id })));
+  const section = (title, right=null) => el("div", { className:"group-section" }, el("h3", { textContent:title }), right);
+  const settings = el("div");
+  const makeSetting = (title, desc, key) => {
+    const btn = el("button", { className:"group-switch" + (pref[key] ? " on" : ""), type:"button", "aria-pressed":String(!!pref[key]), "aria-label":title });
+    btn.onclick = () => { pref[key] = !pref[key]; btn.classList.toggle("on", pref[key]); btn.setAttribute("aria-pressed", String(pref[key])); };
+    settings.append(el("div", { className:"group-setting" }, el("div", {}, el("b", { textContent:title }), el("small", { textContent:desc })), btn));
+  };
+  makeSetting("নোটিফিকেশন মিউট", "এই ডিভাইসের ডেমো পছন্দ; সার্ভারে সংরক্ষিত নয়।", "muted");
+  makeSetting("মেসেজ প্রিভিউ", "নোটিফিকেশনে মেসেজের লেখা দেখানোর স্থানীয় পছন্দ।", "preview");
+  const memberBox = el("div");
+  if (memberError) memberBox.append(el("p", { className:"empty", textContent:"সদস্য তালিকা লোড করা যায়নি।" }));
+  else if (!visibleMembers.length) memberBox.append(el("p", { className:"empty", textContent:"এই গ্রুপের সদস্যের তথ্য পাওয়া যায়নি।" }));
+  else visibleMembers.forEach(m => memberBox.append(el("div", { className:"group-member-line" },
+    avatar({name:m.name || "সদস্য"}),
+    el("div", {}, el("b", { textContent:m.name || "সদস্য" }), el("small", { textContent:m.member_id || "গ্রুপ সদস্য" })) )));
+  const actions = el("div", { className:"acts" });
+  if (me && me.role === "admin") actions.append(el("button", { textContent:"সদস্য আমন্ত্রণ", onclick:() => inviteGroupView(g) }), el("button", { className:"line", textContent:"সদস্য ব্যবস্থাপনা", onclick:() => membersView(g) }), el("button", { className:"line", textContent:"🛡️ Admin Dashboard", onclick:() => groupAdminDashboard(g) }), el("button", { className:"line", textContent:"📢 Rules & Announcements", onclick:() => groupNoticeCenter(g) }));
+  actions.append(el("button", { className:"line", textContent:"চ্যাটে ফিরে যান", onclick:() => chatView(g) }));
+  pane.append(cover, info, section("গ্রুপ সেটিংস"), settings, section("সদস্য তালিকা", el("span", { className:"notice-count", textContent:visibleMembers.length + " জন" })), memberBox, actions,
+    el("div", { className:"group-demo-note", textContent:"নোট: এই সংস্করণে মিউট ও মেসেজ প্রিভিউ সেটিংস শুধু বর্তমান পেজের ডেমো পছন্দ। গ্রুপের নাম/বিবরণ সম্পাদনা, ভূমিকা, যোগ/বহিষ্কার এবং স্থায়ী সেটিংস পরবর্তী Backend ধাপে নিরাপদভাবে যুক্ত হবে।" }));
+  app.replaceChildren(header("গ্রুপের বিবরণ", el("button", { textContent:"←", onclick:() => chatView(g) }), noticeButton()), pane);
+}
+
+async function chatView(g) {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const box = el("div", { id: "msgs" });
+  const searchInput = el("input", { type:"search", placeholder:"মেসেজ, শব্দ বা সদস্যের নাম খুঁজুন…", "aria-label":"মেসেজ খুঁজুন" });
+  const senderFilter = el("select", { "aria-label":"প্রেরক অনুযায়ী ফিল্টার" }, el("option",{value:"all",textContent:"সব প্রেরক"}));
+  const dateFilter = el("input", { type:"date", "aria-label":"তারিখ অনুযায়ী ফিল্টার" });
+  const filterRow = el("div", { className:"v24-filter-row" }, senderFilter, dateFilter);
+  const resultCount = el("div", { className:"v24-count", textContent:"মেসেজ লোড হচ্ছে…" });
+  const pinnedBtn = el("button", { className:"line", type:"button", textContent:"📌 পিন" });
+  const mediaBtn = el("button", { className:"line", type:"button", textContent:"🖼️ মিডিয়া" });
+  const filesBtn = el("button", { className:"line", type:"button", textContent:"📎 ফাইল শেয়ার" });
+  const searchBar = el("div", { className:"chat-advanced-tools" }, searchInput, pinnedBtn);
+  const actionBar = el("div", { className:"v24-tools" }, mediaBtn, filesBtn);
+  const mediaPanel = el("section", { className:"v24-panel", style:"display:none" }, el("h3",{textContent:"গ্রুপ মিডিয়া গ্যালারি"}), el("p",{className:"v24-muted",textContent:"এই সেশনে নির্বাচিত ছবি ও ভিডিও এখানে দেখা যাবে।"}));
+  const filePanel = el("section", { className:"v24-panel", style:"display:none" }, el("h3",{textContent:"ফাইল শেয়ারিং"}), el("p",{className:"v24-muted",textContent:"ফাইল বেছে নিন—এখানে শুধু স্থানীয় প্রিভিউ তৈরি হবে, সার্ভারে আপলোড বা অন্য সদস্যকে পাঠানো হবে না।"}));
+  const fileInput = el("input", { type:"file", multiple:true, accept:"image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" });
+  const fileLabel = el("label", { className:"v24-upload" }, "＋ ফাইল নির্বাচন করুন", fileInput);
+  const fileList = el("div", { className:"v24-file-list" });
+  const gallery = el("div", { className:"v24-gallery" });
+  mediaPanel.append(gallery);
+  filePanel.append(fileLabel, fileList);
+  const replyPreview = el("div", { className:"reply-preview" });
+  const composerInput = el("textarea", { placeholder: "মেসেজ লিখুন…", rows: "1", autocomplete: "off", "aria-label": "মেসেজ লিখুন" });
+  const send = el("button", { type: "submit", textContent: "➤", "aria-label": "মেসেজ পাঠান" });
+  const form = el("form", { className: "chat-composer" }, composerInput, send);
+  const shell = el("div", { className: "chat-shell" },
+    el("div", { className: "chat-context", textContent: "এই গ্রুপের সদস্যদের সঙ্গে কথা বলুন" }),
+    el("div", { className:"chat-toolbar" }, el("span", { textContent:"সাম্প্রতিক ২০০টি মেসেজ" }), el("span", { className:"chat-status", textContent: READY ? "লাইভ সংযোগ" : "ডেমো প্রিভিউ" })),
+    searchBar, filterRow, resultCount, actionBar, mediaPanel, filePanel, box, replyPreview, form,
+    el("div", { className:"chat-feature-note", textContent:"V2.4.0 · Advanced Search, Media Gallery ও File Sharing Preview" }));
+  let messages = [], replyTo = null, pinnedId = null;
+  const localSharedFiles = [];
+  const formatSize = n => n < 1024 ? n+" B" : n < 1048576 ? (n/1024).toFixed(1)+" KB" : (n/1048576).toFixed(1)+" MB";
+  const fileIcon = f => f.type.startsWith("video/") ? "🎬" : f.type.includes("pdf") ? "📕" : f.type.startsWith("image/") ? "🖼️" : "📄";
+  const renderLocalFiles = () => {
+    fileList.replaceChildren(); gallery.replaceChildren();
+    if(!localSharedFiles.length){fileList.append(el("div",{className:"v24-empty",textContent:"এখনো কোনো ফাইল নির্বাচন করা হয়নি।"}));gallery.append(el("div",{className:"v24-empty",textContent:"এই সেশনে কোনো ছবি বা ভিডিও নেই।"}));return;}
+    localSharedFiles.forEach((item,index)=>{
+      const card=el("div",{className:"v24-file-card"});
+      if(item.url && item.file.type.startsWith("image/")) card.append(el("img",{src:item.url,alt:item.file.name}));
+      else if(item.url && item.file.type.startsWith("video/")){const v=el("video",{src:item.url,controls:true,preload:"metadata"});card.append(v);}
+      else card.append(el("div",{className:"v24-file-icon",textContent:fileIcon(item.file)}));
+      card.append(el("b",{textContent:item.file.name}),el("small",{textContent:formatSize(item.file.size)+" · "+(item.file.type||"অজানা ফাইল টাইপ")}));
+      card.append(el("button",{type:"button",className:"line",textContent:"সরান",onclick:()=>{if(item.url)URL.revokeObjectURL(item.url);localSharedFiles.splice(index,1);renderLocalFiles();}}));
+      fileList.append(card);
+      if(item.file.type.startsWith("image/")||item.file.type.startsWith("video/")) {
+        const mediaCard=el("div",{className:"v24-file-card"});
+        if(item.file.type.startsWith("image/")) mediaCard.append(el("img",{src:item.url,alt:item.file.name}));
+        else mediaCard.append(el("video",{src:item.url,controls:true,preload:"metadata"}));
+        mediaCard.append(el("b",{textContent:item.file.name}),el("small",{textContent:formatSize(item.file.size)}));gallery.append(mediaCard);
+      }
+    });
+    if(!gallery.children.length)gallery.append(el("div",{className:"v24-empty",textContent:"নির্বাচিত ফাইলের মধ্যে কোনো ছবি বা ভিডিও নেই।"}));
+  };
+  fileInput.addEventListener("change",()=>{
+    Array.from(fileInput.files||[]).forEach(file=>{if(localSharedFiles.some(x=>x.file.name===file.name&&x.file.size===file.size))return;localSharedFiles.push({file,url:file.type.startsWith("image/")||file.type.startsWith("video/")?URL.createObjectURL(file):""});});
+    renderLocalFiles();fileInput.value="";
+  });
+  const togglePanel = (which) => {const show=which.style.display==="none";mediaPanel.style.display="none";filePanel.style.display="none";which.style.display=show?"block":"none";};
+  mediaBtn.onclick=()=>togglePanel(mediaPanel);filesBtn.onclick=()=>togglePanel(filePanel);
+  const localReactions = Object.create(null);
+  const clearReply = () => { replyTo = null; replyPreview.className="reply-preview"; replyPreview.replaceChildren(); };
+  const setReply = m => {
+    replyTo = m;
+    replyPreview.className="reply-preview show";
+    replyPreview.replaceChildren(el("span", { textContent:"↩ “" + String(m.body || "").slice(0,90) + "” কে রিপ্লাই করছেন" }), el("button", { type:"button", className:"line", textContent:"বাতিল", onclick:clearReply }));
+    composerInput.focus();
+  };
+  const renderMessages = () => {
+    const q = searchInput.value.trim().toLocaleLowerCase();
+    const sender = senderFilter.value;
+    const day = dateFilter.value;
+    const shown = messages.filter(m => {
+      const textMatch = !q || String(m.body || "").toLocaleLowerCase().includes(q) || String(m.name || "").toLocaleLowerCase().includes(q);
+      const senderMatch = sender === "all" || String(m.user_id) === sender;
+      const stamp = m.created_at ? new Date(m.created_at) : null;
+      const localDay = stamp ? [stamp.getFullYear(),String(stamp.getMonth()+1).padStart(2,"0"),String(stamp.getDate()).padStart(2,"0")].join("-") : "";
+      const dateMatch = !day || localDay === day;
+      return textMatch && senderMatch && dateMatch;
+    });
+    resultCount.textContent = shown.length+" / "+messages.length+"টি মেসেজ মিলেছে";
+    box.replaceChildren();
+    if (!shown.length) {
+      box.append(el("div", { className:"chat-empty", textContent:(q||sender!=="all"||day) ? "এই ফিল্টারে কোনো মেসেজ পাওয়া যায়নি।" : "কথোপকথন শুরু করুন।" }));
+      return;
+    }
+    shown.forEach(m => {
+      const mine = m.user_id === me.id;
+      const t = m.created_at ? new Date(m.created_at).toLocaleTimeString("bn-BD", { hour:"2-digit", minute:"2-digit" }) : "এখন";
+      const bubble = el("div", { className:"m" + (mine ? " me" : "") + (pinnedId === m.id ? " pinned" : "") });
+      bubble.append(el("small", { textContent:(mine ? "আমি" : (m.name || "সদস্য")) + " · " + t }));
+      if (m.reply_preview) bubble.append(el("div", { className:"reply-quote", textContent:"↩ " + m.reply_preview }));
+      bubble.append(el("span", { textContent:m.body || "" }));
+      const meta = el("div", { className:"msg-meta" });
+      if (pinnedId === m.id) meta.append(el("b", { textContent:"📌 পিন করা" }));
+      bubble.append(meta);
+      const reactions = el("div", { className:"msg-reactions" });
+      (localReactions[m.id] || []).forEach(r => reactions.append(el("button", { type:"button", textContent:r, onclick:() => { localReactions[m.id]=localReactions[m.id].filter(x=>x!==r); renderMessages(); } })));
+      bubble.append(reactions);
+      const tools = el("div", { className:"msg-tools" });
+      tools.append(
+        el("button", { type:"button", textContent:"↩ Reply", onclick:() => setReply(m) }),
+        el("button", { type:"button", textContent:"😊 React", onclick:() => { const choice=prompt("রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏", "👍"); if(choice && choice.trim()){ localReactions[m.id]=localReactions[m.id]||[]; if(!localReactions[m.id].includes(choice.trim())) localReactions[m.id].push(choice.trim()); renderMessages(); } } }),
+        el("button", { type:"button", textContent:pinnedId===m.id?"পিন সরান":"📌 Pin", onclick:() => { pinnedId=pinnedId===m.id?null:m.id; renderMessages(); } }),
+        el("button", { type:"button", textContent:"↗ Forward", onclick:async () => { const target=prompt("কোন গ্রুপে ফরওয়ার্ড করবেন? গ্রুপ ID লিখুন:", String(g.id)); if(!target) return; const targetId=Number(target); if(!Number.isFinite(targetId)) return alert("সঠিক Group ID দিন।"); const {data:targetGroup}=await sb.from("groups").select("*").eq("id",targetId).single(); if(!targetGroup) return alert("গ্রুপ পাওয়া যায়নি।"); const {error}=await sb.from("messages").insert({group_id:targetId,body:"↗ ফরওয়ার্ডেড মেসেজ: "+m.body,name:me.name}); if(error) alert("ফরওয়ার্ড করা যায়নি: "+error.message); else alert("মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।"); } }),
+        el("button", { type:"button", textContent:"কপি", onclick:() => { if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(()=>alert("মেসেজ কপি হয়েছে।")).catch(()=>prompt("মেসেজ কপি করুন",m.body)); else prompt("মেসেজ কপি করুন",m.body); } })
+      );
+      if (mine) {
+        tools.append(
+          el("button", { type:"button", textContent:"✎ Edit", onclick:async () => { const edited=prompt("মেসেজ সম্পাদনা করুন:",m.body); if(edited===null || !edited.trim() || edited.trim()===m.body) return; const {error}=await sb.from("messages").update({body:edited.trim()}).eq("id",m.id).eq("user_id",me.id); if(error) alert("সম্পাদনা করা যায়নি। Backend permission পরীক্ষা করুন: "+error.message); else { m.body=edited.trim(); renderMessages(); } } }),
+          el("button", { type:"button", textContent:"🗑 Delete", onclick:async () => { if(!confirm("এই মেসেজটি মুছে ফেলবেন?")) return; const {error}=await sb.from("messages").delete().eq("id",m.id).eq("user_id",me.id); if(error) alert("মুছে ফেলা যায়নি। Backend permission পরীক্ষা করুন: "+error.message); else { messages=messages.filter(x=>x.id!==m.id); if(pinnedId===m.id)pinnedId=null; renderMessages(); } } })
+        );
+      }
+      bubble.append(tools); box.append(bubble);
+    });
+    if(!q) box.scrollTop=box.scrollHeight;
+  };
+  pinnedBtn.onclick=() => { if(pinnedId){const m=messages.find(x=>x.id===pinnedId); if(m){searchInput.value="";renderMessages();const node=[...box.children].find(n=>n.classList.contains("pinned"));if(node)node.scrollIntoView({behavior:"smooth",block:"center"});}} else alert("কোনো মেসেজ পিন করা নেই।"); };
+  [searchInput,senderFilter,dateFilter].forEach(x=>x.addEventListener("input",renderMessages));
+  const resizeInput = () => { composerInput.style.height = "auto"; composerInput.style.height = Math.min(composerInput.scrollHeight, 112) + "px"; };
+  composerInput.addEventListener("input", resizeInput);
+  composerInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  form.onsubmit = async e => {
+    e.preventDefault(); const body=composerInput.value.trim(); if(!body)return;
+    send.disabled=true;
+    const finalBody=replyTo ? "↩ "+(replyTo.name||"সদস্য")+": "+String(replyTo.body||"").slice(0,100)+"\n\n"+body : body;
+    const payload={group_id:g.id,body:finalBody,name:me.name};
+    const {error}=await sb.from("messages").insert(payload);
+    if(error) alert(error.message);
+    else { composerInput.value="";resizeInput();clearReply(); }
+    send.disabled=false;composerInput.focus();
+  };
+  app.replaceChildren(header(g.name, el("button", { textContent:"←", onclick:groupsView }), el("span", { className:"inline", style:"align-items:center" }, noticeButton(), el("button", { textContent:"গ্রুপের তথ্য", className:"alt", onclick:() => groupDetailsView(g) }))), shell);
+  const {data,error}=await sb.from("messages").select("*").eq("group_id",g.id).order("created_at").limit(200);
+  if(error) box.append(el("p",{className:"chat-empty",textContent:"মেসেজ লোড করা যায়নি। আবার চেষ্টা করুন।"}));
+  else {
+    messages=data||[];
+    const senders=[...new Map(messages.map(m=>[String(m.user_id),{id:String(m.user_id),name:m.name||"সদস্য"}])).values()];
+    senders.forEach(person=>senderFilter.append(el("option",{value:person.id,textContent:person.name})));
+    renderMessages();renderLocalFiles();
+  }
+  channel=sb.channel("g"+g.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id},p=>{
+    const empty=box.querySelector(".chat-empty");if(empty)empty.remove();
+    if(!messages.some(m=>m.id===p.new.id)){messages.push(p.new);renderMessages();}
+    if(p.new.user_id!==me.id)addLocalNotification({type:"message",title:(p.new.name||"একজন সদস্য")+" নতুন মেসেজ পাঠিয়েছেন",body:(g.name?g.name+" · ":"")+p.new.body,group_id:g.id});
+  }).subscribe();
+  composerInput.focus({preventScroll:true});
+}
+
+// V2.1.0: audit trail is a local demo ledger; it is not a security log.
+const auditTrailDemo = [];
+const auditSeededGroups = new Set();
+let auditDemoSeq = 0;
+function recordAuditDemo(group, category, action, detail) {
+  auditTrailDemo.unshift({id:++auditDemoSeq,groupId:String(group.id),groupName:group.name||"গ্রুপ",category,action,detail,actor:me?.name||"বর্তমান ব্যবহারকারী",createdAt:new Date().toISOString()});
+  if(auditTrailDemo.length>250) auditTrailDemo.length=250;
+}
+
+// V2.0.0: dashboard state is deliberately page-local until the backend phase.
+const groupRoleDemo = Object.create(null);
+const groupModerationDemo = Object.create(null);
+
+async function groupAdminDashboard(selectedGroup=null) {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const pane = el("div", { className:"pane" });
+  app.replaceChildren(header("🛡️ গ্রুপ পরিচালনা", el("button", { textContent:"←", onclick:selectedGroup ? () => groupDetailsView(selectedGroup) : dashView }), noticeButton()), pane, nav("home"));
+  pane.append(el("div", { className:"admin-hero" }, el("small", { textContent:"GROUP MANAGEMENT CONSOLE · V2.2.0" }), el("h2", { textContent:selectedGroup ? selectedGroup.name : "Admin & Moderator Dashboard" }), el("p", { textContent:"সদস্য, ভূমিকা ও moderation কার্যক্রম এক জায়গায় পরিচালনা করুন।" })));
+  pane.append(el("button", { className:"line", style:"width:100%;margin:0 0 10px", textContent:"🧾 Activity Log & Audit Trail দেখুন", onclick:()=>auditTrailView(selectedGroup||null) }));
+  pane.append(el("button", { className:"line", style:"width:100%;margin:0 0 10px", textContent:"📢 Group Rules & Announcement Center", onclick:()=>groupNoticeCenter(selectedGroup||null) }));
+  const {data: groups=[]} = await sb.from("groups").select("*").order("created_at");
+  let group = selectedGroup || groups[0];
+  if (!group) { pane.append(el("p", {className:"empty",textContent:"এখনো কোনো গ্রুপ তৈরি হয়নি।"})); return; }
+  const groupSelect = el("select", {className:"admin-search"});
+  groups.forEach(g => groupSelect.append(el("option", {value:String(g.id),textContent:g.name,selected:String(g.id)===String(group.id)})));
+  if (groups.length>1 && !selectedGroup) pane.append(el("label",{},el("small",{textContent:"গ্রুপ নির্বাচন করুন"}),groupSelect));
+  const body = el("div"); pane.append(body);
+  groupSelect.onchange=()=>{const g=groups.find(x=>String(x.id)===groupSelect.value);if(g)groupAdminDashboard(g);};
+  const [{data: memberRows=[],error: memberErr},{data: profiles=[]}] = await Promise.all([
+    sb.from("group_members").select("user_id").eq("group_id",group.id),
+    sb.from("profiles").select("id,name,member_id,approved,role").eq("approved",true)
+  ]);
+  const ids=new Set(memberRows.map(x=>x.user_id));
+  const members=profiles.filter(x=>ids.has(x.id));
+  const roles=groupRoleDemo[group.id] || (groupRoleDemo[group.id]=Object.create(null));
+  const reports=groupModerationDemo[group.id] || (groupModerationDemo[group.id]=[
+    {id:"demo-1",title:"অনুপযুক্ত মেসেজ রিপোর্ট",detail:"একটি সদস্যের মেসেজ পর্যালোচনার জন্য জমা হয়েছে",status:"অপেক্ষমাণ"},
+    {id:"demo-2",title:"স্প্যাম/বারবার মেসেজ",detail:"একই ধরনের বার্তা নিয়ে একটি ডেমো রিপোর্ট",status:"অপেক্ষমাণ"}
+  ]);
+  const stats=el("div",{className:"admin-stats"},
+    el("div",{className:"admin-stat"},el("b",{textContent:String(members.length)}),el("small",{textContent:"মোট সদস্য"})),
+    el("div",{className:"admin-stat"},el("b",{textContent:String(members.filter(m=>(roles[m.id]||"Member")==="Moderator").length)}),el("small",{textContent:"Moderator"})),
+    el("div",{className:"admin-stat"},el("b",{textContent:String(reports.filter(r=>r.status==="অপেক্ষমাণ").length)}),el("small",{textContent:"অপেক্ষমাণ রিপোর্ট"})),
+    el("div",{className:"admin-stat"},el("b",{textContent:String(groups.length)}),el("small",{textContent:"মোট গ্রুপ"})));
+  body.append(stats);
+  if(memberErr) body.append(el("p",{className:"admin-note",textContent:"সদস্য তালিকা লোড করা যায়নি। আপনার বর্তমান Database permission পরীক্ষা করুন।"}));
+  const tabs=el("div",{className:"admin-tabs"});
+  const content=el("div");
+  const showTab=(key)=>{
+    [...tabs.children].forEach(b=>b.classList.toggle("active",b.dataset.key===key)); content.replaceChildren();
+    if(key==="members"){
+      const search=el("input",{className:"admin-search",placeholder:"নাম বা Member ID দিয়ে খুঁজুন…"});content.append(search);
+      const list=el("div");content.append(list);
+      const draw=()=>{const q=search.value.toLocaleLowerCase();list.replaceChildren();members.filter(m=>(m.name||"").toLocaleLowerCase().includes(q)||(m.member_id||"").toLocaleLowerCase().includes(q)).forEach(m=>{
+        const current=roles[m.id]||"Member";const select=el("select",{className:"admin-select"});["Member","Moderator","Admin"].forEach(v=>select.append(el("option",{value:v,textContent:v,selected:v===current})));
+        select.onchange=()=>{if(m.id===me.id){alert("নিজের ভূমিকা এই ডেমো থেকে পরিবর্তন করা যাবে না।");select.value=current;return;}roles[m.id]=select.value;recordAuditDemo(group,"role","ভূমিকা পরিবর্তন",(m.name||"সদস্য")+" · "+current+" → "+select.value);alert("ডেমো ভূমিকা পরিবর্তিত হয়েছে। Backend-এ সংরক্ষিত হয়নি।");groupAdminDashboard(group);};
+        list.append(el("div",{className:"role-row"},avatar({name:m.name||"সদস্য"}),el("div",{className:"role-copy"},el("b",{textContent:m.name||"সদস্য"}),el("small",{textContent:m.member_id||"Member ID নেই"})),select));
+      });if(!list.children.length)list.append(el("p",{className:"empty",textContent:"কোনো সদস্য পাওয়া যায়নি।"}));};search.oninput=draw;draw();
+    } else if(key==="roles"){
+      const matrix=[ ["Owner","গ্রুপের সর্বোচ্চ নিয়ন্ত্রণ","গ্রুপ সেটিংস, Admin নিয়োগ, সব moderation"],["Admin","গ্রুপ পরিচালনা","সদস্য ও Moderator পরিচালনা, রিপোর্ট পর্যালোচনা"],["Moderator","কমিউনিটি নিরাপত্তা","রিপোর্ট পর্যালোচনা, সতর্কতা ও moderation queue"],["Member","সাধারণ সদস্য","মেসেজ, প্রতিক্রিয়া ও গ্রুপে অংশগ্রহণ"] ];
+      matrix.forEach(r=>content.append(el("div",{className:"role-row"},el("div",{className:"role-copy"},el("b",{textContent:r[0]}),el("small",{textContent:r[1]+" · "+r[2]})),el("span",{className:"role-chip",textContent:"Permission"}))));
+      content.append(el("p",{className:"admin-note",textContent:"এটি প্রস্তাবিত UI permission matrix। বাস্তব অনুমতি এখনো Server-side/RLS দ্বারা প্রয়োগ করা হয়নি।"}));
+    } else {
+      reports.forEach(r=>{const status=el("span",{className:"mod-status",textContent:"স্ট্যাটাস: "+r.status});const actions=el("div",{className:"acts"});
+        if(r.status==="অপেক্ষমাণ") {actions.append(el("button",{className:"admin-action",textContent:"সমাধান",onclick:()=>{r.status="সমাধান হয়েছে";recordAuditDemo(group,"moderation","রিপোর্ট সমাধান",r.title);showTab("moderation");}}),el("button",{className:"admin-action",textContent:"Dismiss",onclick:()=>{r.status="Dismissed";recordAuditDemo(group,"moderation","রিপোর্ট বাতিল",r.title);showTab("moderation");}}));}
+        content.append(el("div",{className:"moderation-row"},el("div",{className:"role-copy"},el("b",{textContent:r.title}),el("small",{textContent:r.detail}),status,actions)));
+      });
+      content.append(el("p",{className:"admin-note",textContent:"Moderation reports এখানে নমুনা ডেটা। প্রকৃত রিপোর্ট জমা, সদস্যকে সতর্ক করা বা মেসেজ মুছে ফেলার ব্যবস্থা Backend ধাপে যুক্ত হবে।"}));
+    }
+  };
+  [["members","👥 সদস্য"],["roles","🔑 Roles & Permissions"],["moderation","🚩 Moderation Queue"]].forEach(([key,label])=>{const b=el("button",{className:"line",textContent:label});b.dataset.key=key;b.onclick=()=>showTab(key);tabs.append(b);});
+  body.append(el("section",{className:"admin-section"},el("h3",{textContent:"গ্রুপ পরিচালনা"}),tabs,content));
+  showTab("members");
+  body.append(el("p",{className:"admin-note",textContent:"DEMO ONLY: এই সংস্করণে Role পরিবর্তন ও moderation status শুধু বর্তমান পেজে সাময়িক। কোনো নতুন Database table, column, RLS policy বা server permission পরিবর্তন করা হয়নি।"}));
+}
+
+
+// V2.1.0: filterable, exportable local activity timeline.
+function auditTrailView(selectedGroup=null) {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  const pane=el("div",{className:"pane"});
+  app.replaceChildren(header("🧾 Activity Log & Audit Trail",el("button",{textContent:"←",onclick:()=>groupAdminDashboard(selectedGroup)}),noticeButton()),pane,nav("home"));
+  pane.append(el("div",{className:"admin-hero"},el("small",{textContent:"GROUP SECURITY · ACTIVITY HISTORY"}),el("h2",{textContent:selectedGroup?selectedGroup.name:"সকল গ্রুপের কার্যক্রম"}),el("p",{textContent:"গুরুত্বপূর্ণ প্রশাসনিক ও moderation কার্যক্রমের সময়রেখা।"})));
+  const seedKey=selectedGroup?String(selectedGroup.id):"__all__";
+  if(!auditSeededGroups.has(seedKey)){
+    auditSeededGroups.add(seedKey);
+    const gId=selectedGroup?String(selectedGroup.id):"demo-group";const gName=selectedGroup?(selectedGroup.name||"গ্রুপ"):"ডেমো গ্রুপ";
+    [["member","সদস্য যোগদান","একজন নতুন সদস্য গ্রুপে যুক্ত হয়েছেন (নমুনা)।",180],["member","সদস্য গ্রুপ ত্যাগ","একজন সদস্য গ্রুপ ছেড়েছেন (নমুনা)।",95],["settings","গ্রুপ সেটিংস পরিবর্তন","গ্রুপের পরিচিতি হালনাগাদ করা হয়েছে (নমুনা)।",35]].forEach(([category,action,detail,minutes])=>auditTrailDemo.push({id:++auditDemoSeq,groupId:gId,groupName:gName,category,action,detail,actor:"ডেমো রেকর্ড",createdAt:new Date(Date.now()-minutes*60000).toISOString()}));
+  }
+  const scoped=()=>auditTrailDemo.filter(x=>!selectedGroup||String(x.groupId)===String(selectedGroup.id));
+  const summary=el("div",{className:"audit-summary"});
+  const toolbar=el("div",{className:"audit-toolbar"});
+  const search=el("input",{placeholder:"কাজ, সদস্য বা বিবরণ খুঁজুন…",type:"search"});
+  const category=el("select",{});
+  [["all","সব কার্যক্রম"],["role","Role পরিবর্তন"],["moderation","Moderation"],["member","সদস্য কার্যক্রম"],["settings","সেটিংস"]].forEach(([v,t])=>category.append(el("option",{value:v,textContent:t})));
+  const range=el("select",{});
+  [["all","সব সময়"],["today","আজ"],["7","গত ৭ দিন"],["30","গত ৩০ দিন"]].forEach(([v,t])=>range.append(el("option",{value:v,textContent:t})));
+  toolbar.append(search,category,range);pane.append(summary,toolbar);
+  const actions=el("div",{className:"inline",style:"justify-content:space-between;flex-wrap:wrap;margin:8px 0"});
+  const count=el("small",{className:"empty",textContent:"0টি কার্যক্রম"});
+  const exportBtn=el("button",{className:"alt",textContent:"⬇ CSV Export"});
+  actions.append(count,exportBtn);pane.append(actions);
+  const list=el("section",{className:"admin-section"});pane.append(list);
+  const iconFor=c=>c==="role"?"🔑":c==="moderation"?"🚩":c==="member"?"👥":c==="settings"?"⚙️":"📌";
+  const draw=()=>{
+    const q=search.value.trim().toLocaleLowerCase();const cat=category.value;const r=range.value;const now=Date.now();
+    const rows=scoped().filter(x=>{const hay=[x.action,x.detail,x.actor,x.groupName].join(" ").toLocaleLowerCase();const age=now-new Date(x.createdAt).getTime();return (!q||hay.includes(q))&&(cat==="all"||x.category===cat)&&(r==="all"||(r==="today"?new Date(x.createdAt).toDateString()===new Date().toDateString():age<=Number(r)*86400000));});
+    summary.replaceChildren(el("span",{textContent:"মোট লগ: "+scoped().length}),el("span",{textContent:"ফিল্টারে পাওয়া: "+rows.length}));count.textContent=rows.length+"টি কার্যক্রম";list.replaceChildren();
+    if(!rows.length){list.append(el("div",{className:"audit-empty",textContent:"এই ফিল্টারে কোনো কার্যক্রম নেই। Demo role বা moderation action করলে এখানে দেখা যাবে।"}));return;}
+    rows.forEach(x=>{const dt=new Date(x.createdAt);list.append(el("div",{className:"audit-item"},el("div",{className:"audit-icon",textContent:iconFor(x.category)}),el("div",{className:"audit-copy"},el("b",{textContent:x.action}),el("p",{textContent:x.detail}),el("small",{textContent:x.actor+" · "+x.groupName+" · "+dt.toLocaleString("bn-BD")}),el("div",{},el("span",{className:"audit-tag",textContent:x.category.toUpperCase()})))));});
+  };
+  [search,category,range].forEach(x=>x.addEventListener("input",draw));
+  exportBtn.onclick=()=>{const q=search.value.trim().toLocaleLowerCase();const cat=category.value;const r=range.value;const now=Date.now();const rows=scoped().filter(x=>{const hay=[x.action,x.detail,x.actor,x.groupName].join(" ").toLocaleLowerCase();const age=now-new Date(x.createdAt).getTime();return (!q||hay.includes(q))&&(cat==="all"||x.category===cat)&&(r==="all"||(r==="today"?new Date(x.createdAt).toDateString()===new Date().toDateString():age<=Number(r)*86400000));});const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv='\ufeff'+[['সময়','গ্রুপ','ক্যাটাগরি','কার্যক্রম','বিবরণ','কর্তা'],...rows.map(x=>[new Date(x.createdAt).toLocaleString("bn-BD"),x.groupName,x.category,x.action,x.detail,x.actor])].map(a=>a.map(esc).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=el('a',{href:url,download:'group-chat-audit-demo.csv'});document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);};
+  draw();
+  pane.append(el("p",{className:"admin-note",textContent:"DEMO ONLY: এই Activity Log শুধু বর্তমান ব্রাউজার পেজের মেমোরিতে থাকে। পেজ রিফ্রেশ/বন্ধ করলে লগ মুছে যাবে। এটি Security Audit Log নয় এবং Backend, Database বা RLS-এ কোনো রেকর্ড তৈরি করে না।"}));
+}
+
+// V2.2.0: group rules, announcements and scheduled notice UI (page-local demo only).
+const groupNoticeDemo = Object.create(null);
+const groupRulesDemo = Object.create(null);
+let noticeDemoSeq = 0;
+function noticeState(group){
+  const id=String(group.id);
+  if(!groupNoticeDemo[id]) groupNoticeDemo[id]=[
+    {id:++noticeDemoSeq,title:"গ্রুপের স্বাগত বার্তা",body:"সবাইকে গ্রুপে স্বাগতম। সম্মানজনক আচরণ ও সহযোগিতার মাধ্যমে সুন্দর কমিউনিটি গড়ে তুলুন।",category:"সাধারণ",priority:"Normal",status:"প্রকাশিত",pinned:true,createdAt:new Date(Date.now()-3600000).toISOString(),schedule:""},
+    {id:++noticeDemoSeq,title:"মাসিক আলোচনা সভা",body:"আগামী সভার সময়সূচি পরে জানানো হবে।",category:"ইভেন্ট",priority:"High",status:"নির্ধারিত",pinned:false,createdAt:new Date().toISOString(),schedule:""}
+  ];
+  if(!groupRulesDemo[id]) groupRulesDemo[id]=[
+    "সকল সদস্য একে অপরের প্রতি সম্মানজনক আচরণ করবেন।",
+    "অপ্রাসঙ্গিক প্রচারণা, স্প্যাম বা প্রতারণামূলক লিংক শেয়ার করা যাবে না।",
+    "ব্যক্তিগত তথ্য ও অন্য সদস্যের গোপনীয়তা রক্ষা করতে হবে।",
+    "বিতর্ক বা অভিযোগ হলে Admin/Moderator-এর সঙ্গে যোগাযোগ করুন।"
+  ];
+  return groupNoticeDemo[id];
+}
+function groupNoticeCenter(group){
+  if(!group){groupAdminDashboard(null);return;}
+  if(channel){sb.removeChannel(channel);channel=null;}
+  const notices=noticeState(group), rules=groupRulesDemo[String(group.id)];
+  const pane=el("div",{className:"pane"});
+  app.replaceChildren(header("📢 Rules & Announcements",el("button",{textContent:"←",onclick:()=>groupDetailsView(group)}),noticeButton()),pane,nav("home"));
+  pane.append(el("div",{className:"notice-hero"},el("small",{textContent:"COMMUNITY GUIDELINES · NOTICE CENTER · V2.2.0"}),el("h2",{textContent:group.name||"গ্রুপ"}),el("p",{textContent:"গ্রুপের নীতিমালা, গুরুত্বপূর্ণ ঘোষণা এবং নির্ধারিত নোটিশ এক জায়গায়।"})));
+  const isAdmin=!!(me&&me.role==="admin");
+  const rulePanel=el("section",{className:"notice-panel"});
+  rulePanel.append(el("h3",{textContent:"📘 গ্রুপের নিয়মাবলি"}));
+  const ruleList=el("div");
+  const drawRules=()=>{ruleList.replaceChildren();rules.forEach((r,i)=>ruleList.append(el("div",{className:"rule-row"},el("span",{className:"rule-num",textContent:String(i+1)}),el("div",{},el("b",{textContent:r}),el("small",{textContent:"গ্রুপ কমিউনিটি নীতিমালা"})))));};
+  drawRules();rulePanel.append(ruleList);
+  if(isAdmin){
+    const ruleInput=el("input",{placeholder:"নতুন নিয়ম লিখুন…",maxLength:220});
+    const addRule=el("button",{textContent:"＋ নিয়ম যোগ",onclick:()=>{const v=ruleInput.value.trim();if(!v)return;rules.push(v);ruleInput.value="";drawRules();recordAuditDemo(group,"settings","গ্রুপের নিয়ম যোগ",v);}});
+    const editRules=el("button",{className:"line",textContent:"নিয়ম সম্পাদনা",onclick:()=>{const v=prompt("প্রতিটি নিয়ম আলাদা লাইনে লিখুন",rules.join("\n"));if(v===null)return;const next=v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,20);rules.splice(0,rules.length,...next);drawRules();recordAuditDemo(group,"settings","গ্রুপের নিয়ম সম্পাদনা","নিয়মাবলি হালনাগাদ করা হয়েছে");}});
+    rulePanel.append(el("div",{className:"notice-field"},el("label",{textContent:"নতুন নিয়ম"}),ruleInput),el("div",{className:"notice-actions"},addRule,editRules));
+  }
+  pane.append(rulePanel);
+  const compose=el("section",{className:"notice-panel"});compose.append(el("h3",{textContent:"✍️ নতুন ঘোষণা তৈরি করুন"}));
+  const title=el("input",{placeholder:"ঘোষণার শিরোনাম",maxLength:100});
+  const body=el("textarea",{placeholder:"ঘোষণার বিস্তারিত লিখুন…",maxLength:2000});
+  const category=el("select");["সাধারণ","জরুরি","ইভেন্ট","নিয়মাবলি","আপডেট"].forEach(x=>category.append(el("option",{value:x,textContent:x})));
+  const priority=el("select");[["Normal","সাধারণ"],["High","গুরুত্বপূর্ণ"],["Urgent","জরুরি"]].forEach(([v,t])=>priority.append(el("option",{value:v,textContent:t})));
+  const schedule=el("input",{type:"datetime-local"});
+  const pin=el("input",{type:"checkbox"});
+  const field=(label,node)=>el("div",{className:"notice-field"},el("label",{textContent:label}),node);
+  compose.append(field("শিরোনাম",title),field("বিস্তারিত",body),field("ক্যাটাগরি",category),field("Priority",priority),field("প্রকাশের সময় (ফাঁকা রাখলে এখনই প্রকাশ)",schedule),el("label",{className:"inline",style:"gap:8px;margin:8px 0",},pin,el("span",{textContent:"ঘোষণাটি Pin করুন"})));
+  const publish=el("button",{textContent:"📢 ঘোষণা প্রকাশ করুন"});
+  publish.onclick=()=>{const t=title.value.trim(),b=body.value.trim();if(!t||!b){alert("শিরোনাম ও ঘোষণার বিস্তারিত লিখুন।");return;}const future=schedule.value&&new Date(schedule.value).getTime()>Date.now();if(schedule.value&&!future){alert("ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।");return;}const item={id:++noticeDemoSeq,title:t,body:b,category:category.value,priority:priority.value,status:future?"নির্ধারিত":"প্রকাশিত",pinned:pin.checked,createdAt:new Date().toISOString(),schedule:schedule.value};notices.unshift(item);if(!future){addLocalNotification({type:"announcement",title:"নতুন ঘোষণা: "+t,body:b,group_id:group.id,priority:priority.value,created_at:new Date().toISOString()});recordAnnouncementDeliveryDemo(group,item);}recordAuditDemo(group,"settings",future?"নোটিশ নির্ধারণ":"ঘোষণা প্রকাশ",t+(future?" · "+schedule.value:""));title.value="";body.value="";schedule.value="";pin.checked=false;drawNotices();alert(future?"নোটিশ Demo schedule-এ যুক্ত হয়েছে। এটি স্বয়ংক্রিয়ভাবে প্রকাশ হবে না।":"ঘোষণা Demo Center-এ প্রকাশিত হয়েছে।");};
+  compose.append(el("div",{className:"notice-actions"},publish));
+  if(isAdmin)pane.append(compose);
+  const history=el("section",{className:"notice-panel"});history.append(el("h3",{textContent:"📋 Announcement Board & History"}));
+  const filter=el("select");[["all","সব নোটিশ"],["প্রকাশিত","প্রকাশিত"],["নির্ধারিত","নির্ধারিত"],["আর্কাইভ","আর্কাইভ"]].forEach(([v,t])=>filter.append(el("option",{value:v,textContent:t})));
+  const noticeList=el("div");history.append(filter,noticeList);pane.append(history);
+  function drawNotices(){noticeList.replaceChildren();const rows=notices.filter(n=>filter.value==="all"||n.status===filter.value);if(!rows.length){noticeList.append(el("p",{className:"empty",textContent:"এই তালিকায় কোনো নোটিশ নেই।"}));return;}rows.forEach(n=>{const status=el("span",{className:"notice-chip"+(n.priority==="Urgent"?" high":n.priority==="High"?" warn":""),textContent:n.status+(n.pinned?" · 📌 Pinned":"")});const meta=el("div",{className:"notice-meta"},el("span",{textContent:n.category}),el("span",{textContent:"Priority: "+n.priority}),el("span",{textContent:new Date(n.createdAt).toLocaleString("bn-BD")}));const card=el("article",{className:"notice-card"},status,el("h4",{textContent:n.title}),el("p",{textContent:n.body}),meta);if(n.status==="নির্ধারিত"&&n.schedule)card.append(el("small",{textContent:"নির্ধারিত সময়: "+n.schedule}));if(isAdmin){const actions=el("div",{className:"notice-actions"});actions.append(el("button",{className:"line",textContent:n.pinned?"📌 Unpin":"📌 Pin",onclick:()=>{n.pinned=!n.pinned;recordAuditDemo(group,"settings",n.pinned?"নোটিশ Pin":"নোটিশ Unpin",n.title);drawNotices();}}));if(n.status!=="আর্কাইভ")actions.append(el("button",{className:"line",textContent:"Archive",onclick:()=>{n.status="আর্কাইভ";recordAuditDemo(group,"settings","নোটিশ Archive",n.title);drawNotices();}}));else actions.append(el("button",{className:"line",textContent:"পুনরুদ্ধার",onclick:()=>{n.status="প্রকাশিত";drawNotices();}}));card.append(actions);}noticeList.append(card);});}
+  filter.onchange=drawNotices;drawNotices();
+  if(isAdmin) pane.append(el("button",{className:"line",style:"width:100%;margin:8px 0",textContent:"📬 Announcement Delivery Status",onclick:()=>announcementDeliveryView(group)}));
+  pane.append(el("p",{className:"admin-note",textContent:"DEMO ONLY: Rules ও Announcement এই পেজের মেমোরিতে থাকে। Scheduled Notice স্বয়ংক্রিয়ভাবে প্রকাশ হয় না; Pin/Archive/Publish-ও সার্ভারে সংরক্ষিত নয়। প্রকৃত সদস্যভিত্তিক অনুমতি, Push Notification, সময়মতো প্রকাশ ও স্থায়ী ইতিহাস Backend ধাপে যুক্ত হবে।"}));
+}
+
+
+// V2.3.0: notification preferences and simulated announcement delivery.
+const notificationPrefsDemo={message:true,friend:true,announcement:true,urgent:true,quiet:false,quietStart:"22:00",quietEnd:"07:00"};
+const announcementDeliveryDemo=Object.create(null);
+function recordAnnouncementDeliveryDemo(group,item){
+  const key=String(group.id); if(!announcementDeliveryDemo[key]) announcementDeliveryDemo[key]=[];
+  const demoNames=[me&&me.name||"আপনি","রহিম","সুমি","করিম"];
+  demoNames.forEach((name,i)=>announcementDeliveryDemo[key].unshift({id:item.id+"-"+i,title:item.title,recipient:name,status:i===0?"দেখানো হয়েছে (Demo)":"সিমুলেটেড (Demo)",createdAt:new Date().toISOString()}));
+}
+function notificationPreferencesView(){
+  if(channel){sb.removeChannel(channel);channel=null;}
+  const pane=el("div",{className:"pane"});
+  const hero=el("div",{className:"np-hero"},el("small",{textContent:"PERSONAL ALERT CONTROL · V2.3.0"}),el("h2",{textContent:"নোটিফিকেশন পছন্দসমূহ"}),el("p",{textContent:"কোন ধরনের আপডেট দেখতে চান এবং কখন নীরব রাখতে চান তা নিয়ন্ত্রণ করুন।"}));
+  const panel=el("section",{className:"np-panel"});panel.append(el("h3",{textContent:"🔔 নোটিফিকেশনের ধরন"}));
+  const addToggle=(title,desc,key)=>{const b=el("button",{className:"np-toggle"+(notificationPrefsDemo[key]?" on":""),type:"button","aria-pressed":String(!!notificationPrefsDemo[key]),"aria-label":title});b.onclick=()=>{notificationPrefsDemo[key]=!notificationPrefsDemo[key];b.classList.toggle("on",notificationPrefsDemo[key]);b.setAttribute("aria-pressed",String(notificationPrefsDemo[key]));};panel.append(el("div",{className:"np-row"},el("div",{},el("b",{textContent:title}),el("small",{textContent:desc})),b));};
+  addToggle("নতুন মেসেজ","গ্রুপে নতুন মেসেজের স্থানীয় নোটিফিকেশন পছন্দ।","message");
+  addToggle("বন্ধুত্বের অনুরোধ","নতুন Friend Request সংক্রান্ত নোটিফিকেশন।","friend");
+  addToggle("গ্রুপ ঘোষণা","Admin-এর সাধারণ ঘোষণা ও আপডেট।","announcement");
+  addToggle("জরুরি ঘোষণা","Urgent priority ঘোষণাকে আলাদা গুরুত্ব দিন।","urgent");
+  const quietPanel=el("section",{className:"np-panel"});quietPanel.append(el("h3",{textContent:"🌙 Quiet Hours"}));
+  const quietBtn=el("button",{className:"np-toggle"+(notificationPrefsDemo.quiet?" on":""),type:"button","aria-pressed":String(notificationPrefsDemo.quiet)});
+  const start=el("input",{type:"time",value:notificationPrefsDemo.quietStart});const end=el("input",{type:"time",value:notificationPrefsDemo.quietEnd});
+  quietBtn.onclick=()=>{notificationPrefsDemo.quiet=!notificationPrefsDemo.quiet;quietBtn.classList.toggle("on",notificationPrefsDemo.quiet);quietBtn.setAttribute("aria-pressed",String(notificationPrefsDemo.quiet));};
+  start.onchange=()=>notificationPrefsDemo.quietStart=start.value;end.onchange=()=>notificationPrefsDemo.quietEnd=end.value;
+  quietPanel.append(el("div",{className:"np-row"},el("div",{},el("b",{textContent:"নির্দিষ্ট সময়ে নীরব রাখুন"}),el("small",{textContent:"এই সময়ের মধ্যে অ্যালার্ট স্থগিত রাখার Demo পছন্দ।"})),quietBtn),el("div",{className:"np-row"},el("label",{},el("small",{textContent:"শুরু"}),start),el("label",{},el("small",{textContent:"শেষ"}),end)));
+  const groupPanel=el("section",{className:"np-panel"});groupPanel.append(el("h3",{textContent:"💬 Group-wise Mute"}));
+  const groupList=el("div");groupPanel.append(groupList);
+  sb.from("groups").select("*").then(({data})=>{groupList.replaceChildren();(data||[]).forEach(g=>{const pref=groupLocalPrefs[g.id]||(groupLocalPrefs[g.id]={muted:false,preview:true});const b=el("button",{className:"np-toggle"+(pref.muted?" on":""),type:"button","aria-pressed":String(!!pref.muted)});b.onclick=()=>{pref.muted=!pref.muted;b.classList.toggle("on",pref.muted);b.setAttribute("aria-pressed",String(pref.muted));};groupList.append(el("div",{className:"np-row"},el("div",{},el("b",{textContent:g.name}),el("small",{textContent:"এই গ্রুপের নোটিফিকেশন মিউট"})),b));});if(!data||!data.length)groupList.append(el("small",{textContent:"কোনো গ্রুপ পাওয়া যায়নি।"}));});
+  const save=el("button",{textContent:"পছন্দগুলো প্রয়োগ করুন",onclick:()=>alert("Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।")});
+  pane.append(hero,panel,quietPanel,groupPanel,save,el("p",{className:"np-note",textContent:"DEMO ONLY: এই পছন্দগুলো বর্তমান পেজের মেমোরিতে থাকে। Push Notification, Background delivery, Quiet Hours enforcement এবং স্থায়ী per-user settings Backend ধাপে যুক্ত হবে।"}));
+  app.replaceChildren(header("⚙️ Notification Settings",el("button",{textContent:"←",onclick:notificationsView}),noticeButton()),pane,nav("home"));
+}
+function announcementDeliveryView(group){
+  const pane=el("div",{className:"pane"});const rows=announcementDeliveryDemo[String(group.id)]||[];
+  pane.append(el("div",{className:"np-hero"},el("small",{textContent:"ANNOUNCEMENT DELIVERY · DEMO"}),el("h2",{textContent:"ঘোষণা পৌঁছানোর অবস্থা"}),el("p",{textContent:group.name+" · প্রাপকের তালিকা ও নমুনা Delivery Status"})));
+  const box=el("section",{className:"np-panel"});box.append(el("h3",{textContent:"📬 Delivery Activity"}));
+  if(!rows.length)box.append(el("p",{className:"empty",textContent:"এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।"}));
+  rows.forEach(x=>box.append(el("div",{className:"np-delivery"},el("div",{},el("b",{textContent:x.recipient}),el("small",{textContent:x.title+" · "+new Date(x.createdAt).toLocaleString("bn-BD")})),el("span",{className:"np-status"+(x.status.startsWith("দেখানো")?" ok":" warn"),textContent:x.status}))));
+  pane.append(box,el("p",{className:"np-note",textContent:"DEMO ONLY: এগুলো বাস্তব delivery receipt নয়। সদস্য তালিকা নমুনা, কোনো Push/SMS/Email পাঠানো হয়নি। প্রকৃত Delivered/Read status Backend ও Notification Provider যুক্ত হলে পাওয়া যাবে।"}));
+  app.replaceChildren(header("📬 Announcement Delivery",el("button",{textContent:"←",onclick:()=>groupNoticeCenter(group)}),noticeButton()),pane,nav("home"));
+}
+
+function adminView() {
+  const reqs = el("div"), pend = el("div"), gl = el("div");
+  const inp = el("input", { placeholder: "নতুন গ্রুপের নাম" });
+  const lk = t => location.origin + location.pathname + "?reset=" + t;
+  const mk = async () => {
+    const name = inp.value.trim(); if (!name) return;
+    const { error } = await sb.from("groups").insert({ name });
+    if (error) alert(error.message);
+    inp.value = ""; load();
+  };
+  app.replaceChildren(header("অ্যাডমিন", el("button", { textContent: "←", onclick: dashView })),
+    el("div", { className: "pane" },
+      el("h3", { textContent: "পাসওয়ার্ড রিসেট অনুরোধ" }), reqs,
+      el("h3", { textContent: "অনুমোদনের অপেক্ষায়" }), pend,
+      el("h3", { textContent: "নতুন গ্রুপ" }),
+      el("div", { className: "inline" }, inp, el("button", { textContent: "বানান", onclick: mk })),
+      el("h3", { textContent: "গ্রুপসমূহ" }), gl));
+  const empty = () => [el("small", { textContent: "কেউ নেই" })];
+  async function load() {
+    const { data: rq } = await sb.from("reset_requests").select("*").order("created_at", { ascending: false });
+    const open = (rq || []).filter(r => r.status !== "done");
+    reqs.replaceChildren(...(open.length ? open.map(r => {
+      const acts = el("div", { className: "acts" },
+        el("button", { textContent: r.token ? "নতুন লিংক" : "লিংক তৈরি করুন", onclick: async () => {
+          const { error } = await sb.rpc("admin_make_reset", { rid: r.id });
+          if (error) alert(error.message); else load(); } }));
+      const kids = [el("b", { textContent: r.email }),
+        el("small", { textContent: "মোবাইল: " + r.phone + " · জন্মতারিখ: " + r.dob }),
+        el("span", { className: "badge " + (r.matched ? "ok" : "bad"), textContent: r.matched ? "তথ্য মিলেছে" : "তথ্য মেলেনি" })];
+      if (r.token) {
+        const link = lk(r.token);
+        kids.push(el("small", { textContent: link }));
+        acts.append(el("button", { className: "alt", textContent: "কপি", onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = "কপি হয়েছে").catch(() => prompt("লিংক কপি করুন", link)) }));
+        if (!READY) acts.append(el("button", { className: "alt", textContent: "খুলে দেখুন", onclick: () => resetView(r.token) }));
+      }
+      acts.append(el("button", { className: "alt", textContent: "মুছুন", onclick: async () => { await sb.from("reset_requests").delete().eq("id", r.id); load(); } }));
+      return el("div", { className: "card" }, ...kids, acts);
+    }) : empty()));
+    const { data: ps } = await sb.from("profiles").select("*").eq("approved", false);
+    pend.replaceChildren(...(ps && ps.length ? ps.map(p => el("div", { className: "card" },
+      el("b", { textContent: p.name }),
+      el("small", { textContent: "মোবাইল: " + (p.phone || "-") + " · জন্মতারিখ: " + (p.dob || "-") }),
+      el("small", { textContent: "ঠিকানা: " + (p.address || "-") + " · " + (p.email || "") }),
+      el("div", { className: "acts" }, el("button", { textContent: "অনুমোদন", onclick: async () => { await sb.from("profiles").update({ approved: true }).eq("id", p.id); load(); } }))))
+      : empty()));
+    const { data: gs } = await sb.from("groups").select("*").order("created_at");
+    gl.replaceChildren(...(gs || []).map(g => el("div", { className: "row" },
+      el("b", { textContent: g.name }),
+      el("button", { textContent: "সদস্য", onclick: () => membersView(g) }))));
+  }
+  load();
+}
+
+async function membersView(g) {
+  const box = el("div", { className: "pane" });
+  app.replaceChildren(header(g.name + " — সদস্য", el("button", { textContent: "←", onclick: adminView })), box);
+  const [{ data: ps }, { data: ms }] = await Promise.all([
+    sb.from("profiles").select("id,name").eq("approved", true),
+    sb.from("group_members").select("user_id").eq("group_id", g.id)]);
+  const set = new Set((ms || []).map(m => m.user_id));
+  (ps || []).forEach(p => {
+    const cb = el("input", { type: "checkbox", checked: set.has(p.id) });
+    cb.onchange = async () => {
+      const r = cb.checked
+        ? await sb.from("group_members").insert({ group_id: g.id, user_id: p.id })
+        : await sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", p.id);
+      if (r.error) { alert(r.error.message); cb.checked = !cb.checked; }
+    };
+    box.append(el("label", { className: "row" }, el("span", { textContent: p.name }), cb));
+  });
+}
+
+async function boot() {
+  const tk = new URLSearchParams(location.search).get("reset");
+  if (tk) return resetView(tk);
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return homeView();
+  const { data: p } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  if (!p) return homeView();
+  me = { ...p };
+  p.approved ? dashView() : pendingView();
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!READY) document.body.prepend(el("div", { className: "demo", textContent: "ডেমো মোড · ডাটা সংরক্ষণ হচ্ছে না। যেকোনো ইমেইল/পাসওয়ার্ড দিয়ে লগইন করে দেখুন" }));
+boot();
+
+// V2.5.0 accessibility helpers: persistent landmarks survive app screen changes.
+(function initV25Accessibility(){
+  const appRoot=document.getElementById('app');
+  if(!appRoot || document.getElementById('v25-skip-link')) return;
+  appRoot.setAttribute('tabindex','-1');
+  appRoot.setAttribute('role','main');
+  appRoot.setAttribute('aria-label','গ্রুপ চ্যাট অ্যাপের মূল কনটেন্ট');
+  const initialMain=appRoot.querySelector('main');
+  if(initialMain){initialMain.setAttribute('role','region');initialMain.setAttribute('aria-label','বর্তমান অ্যাপ স্ক্রিন');}
+  const skip=document.createElement('a');
+  skip.id='v25-skip-link';skip.className='a11y-skip';skip.href='#app';skip.textContent='মূল কনটেন্টে যান';
+  skip.addEventListener('click',()=>appRoot.focus({preventScroll:true}));
+  document.body.insertBefore(skip,appRoot);
+  const live=document.createElement('div');
+  live.id='v25-a11y-status';live.className='a11y-status';live.setAttribute('role','status');live.setAttribute('aria-live','polite');live.setAttribute('aria-atomic','true');
+  document.body.appendChild(live);
+  const labelControls=(root)=>{
+    root.querySelectorAll('input,select,textarea').forEach(control=>{
+      if(control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby')) return;
+      if(control.labels && control.labels.length) return;
+      const placeholder=control.getAttribute('placeholder');
+      if(placeholder) control.setAttribute('aria-label',placeholder);
+      else if(control.type==='checkbox' || control.type==='radio') control.setAttribute('aria-label','নির্বাচন');
+    });
+    root.querySelectorAll('button').forEach(button=>{
+      if(button.hasAttribute('aria-label') || button.hasAttribute('aria-labelledby')) return;
+      if(button.textContent.trim()) return;
+      const title=button.getAttribute('title');
+      if(title) button.setAttribute('aria-label',title);
+    });
+  };
+  labelControls(appRoot);
+  const observer=new MutationObserver(records=>{
+    records.forEach(record=>record.addedNodes.forEach(node=>{
+      if(node.nodeType!==1) return;
+      if(node.matches && node.matches('main')){node.setAttribute('role','region');node.setAttribute('aria-label','বর্তমান অ্যাপ স্ক্রিন');}
+      labelControls(node.matches && node.matches('input,select,textarea,button') ? node.parentElement || appRoot : node);
+    }));
+  });
+  observer.observe(appRoot,{childList:true,subtree:true});
+})();
+
+</script>
+</body>
+</html>
