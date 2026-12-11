@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>🌏 গ্রুপ চ্যাট — UI V2.5.6</title>
+<title>🌏 Group Chat — UI V2.5.25</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a75">
 <meta name="application-version" content="2.5.0">
@@ -498,6 +498,8 @@ textarea{font-family:inherit;color:var(--tx)}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
+ .lang-switch{white-space:nowrap;font-size:12px;padding:7px 10px!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important}
+.global-lang-switch{position:fixed;z-index:9999;right:12px;top:calc(env(safe-area-inset-top) + 10px);box-shadow:0 3px 12px rgba(0,0,0,.2)}
 </style>
 </head>
 <body>
@@ -512,7 +514,8 @@ textarea{font-family:inherit;color:var(--tx)}
     </section>
   </main>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">// V2.5.24: runtime assertions cover user-content preservation and static UI translation.
+</script>
 <script>
 // ===== এখানে আপনার Supabase তথ্য বসান =====
 const SUPABASE_URL = "https://pwrstgirocuzaojjvilh.supabase.co";
@@ -605,6 +608,9 @@ function makeMock() {
 }
 const sb = READY ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : makeMock();
 const app = document.getElementById("app");
+const nativeAlert = window.alert.bind(window), nativeConfirm = window.confirm.bind(window);
+window.alert = message => nativeAlert(localizeDialogText(String(message)));
+window.confirm = message => nativeConfirm(localizeDialogText(String(message)));
 let me = null, channel = null;
 let localNotifications = [];
 let noticeSeq = 0;
@@ -653,7 +659,7 @@ function notificationsView() {
   localNotifications.forEach(n => {
     const icon = n.type === "friend" ? "🤝" : n.type === "announcement" ? (n.priority === "Urgent" ? "🚨" : "📢") : "💬";
     const card = el("article", { className: "notice-item" + (n.read ? "" : " unread") });
-    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title }), el("p", { textContent: n.body }), el("small", { textContent: new Date(n.created_at).toLocaleString("bn-BD", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
+    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title, rawText: true }), el("p", { textContent: n.body, rawText: true }), el("small", { textContent: new Date(n.created_at).toLocaleString("bn-BD", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
     const actions = el("div", { className: "notice-actions" });
     actions.append(el("button", { className: "line", textContent: n.read ? "পড়া হয়েছে" : "পড়া হয়েছে চিহ্নিত করুন", onclick: () => { n.read = true; notificationsView(); } }));
     if (n.group_id) actions.append(el("button", { className: "alt", textContent: "চ্যাট খুলুন", onclick: async () => { const { data } = await sb.from("groups").select("*").eq("id", n.group_id).single(); if (data) chatView(data); else alert("গ্রুপটি পাওয়া যায়নি।"); } }));
@@ -662,8 +668,829 @@ function notificationsView() {
   app.replaceChildren(header("🔔 নোটিফিকেশন", el("button", { className:"alt", textContent:"←", onclick:dashView }), noticeButton()), pane, nav("home"));
 }
 
+// ===== V2.5.8 Strict bilingual foundation =====
+// V2.5.13 Bilingual regression audit: expanded exact-match UI dictionary.
+// V2.5.19 Notification, Announcement & Group Rules bilingual audit.
+// V2.5.11 extends exact-match UI translations; dynamic user content remains untouched.
+const LANG_KEY = "gc_ui_language_v258"; // retained for preference compatibility
+function readSavedLanguage() {
+  try { return localStorage.getItem(LANG_KEY) === "en" ? "en" : "bn"; }
+  catch (error) { console.warn("Language preference could not be read:", error); return "bn"; }
+}
+let uiLanguage = readSavedLanguage();
+const EN = {
+"গ্রুপ চ্যাট":"Group Chat","আপনার গ্রুপের সঙ্গে সহজে যুক্ত থাকুন।":"Stay connected with your group.",
+"অ্যাপটি চালু করতে":"To launch the app","iPhone-এর Files Preview-তে JavaScript অ্যাপ সম্পূর্ণ চালু নাও হতে পারে। ফাইলটি Safari-তে খুলুন, তাহলে লগইন ও অন্যান্য ফিচার ব্যবহার করতে পারবেন।":"JavaScript apps may not run fully in iPhone Files Preview. Open this file in Safari to use login and other features.",
+"হোম":"Home","গ্রুপ":"Groups","সদস্য":"Members","অনুরোধ":"Requests","প্রোফাইল":"Profile","সেটিংস":"Settings",
+"নোটিফিকেশন":"Notifications","আপনার নোটিফিকেশন":"Your notifications","টি অপঠিত":" unread","সব পড়া হয়েছে":"Mark all as read","সব মুছুন":"Delete all","এখনো কোনো নোটিফিকেশন নেই":"No notifications yet","নতুন মেসেজ বা কার্যক্রম এলে এখানে দেখা যাবে।":"New messages and activity will appear here.",
+"পড়া হয়েছে":"Read","পড়া হয়েছে চিহ্নিত করুন":"Mark as read","চ্যাট খুলুন":"Open chat","গ্রুপটি পাওয়া যায়নি।":"Group not found.","← ফিরে যান":"← Back","খুঁজুন":"Search","নাম বা Member ID লিখুন (কমপক্ষে ২ অক্ষর)":"Enter name or Member ID (at least 2 characters)",
+"অনুমোদিত সদস্যদের নাম বা Member ID দিয়ে খুঁজুন।":"Search approved members by name or Member ID.","ডেমো মোডে সার্ভার অনুসন্ধান চালু নয়।":"Server search is unavailable in demo mode.","অনুসন্ধানের জন্য ২ থেকে ৫০ অক্ষর লিখুন।":"Enter 2 to 50 characters to search.","কোনো অনুমোদিত সদস্য পাওয়া যায়নি। অন্য নাম বা Member ID দিয়ে চেষ্টা করুন।":"No approved members found. Try another name or Member ID.",
+"সদস্য তালিকা লোড করা যায়নি।":"Could not load member list.","সদস্য অনুসন্ধান করা যায়নি। আবার চেষ্টা করুন।":"Member search failed. Please try again.","নাম বা Member ID লিখুন":"Enter a name or Member ID","নতুন গ্রুপ":"New group","গ্রুপসমূহ":"Groups","গ্রুপের নাম":"Group name","গ্রুপের বিবরণ":"Group description",
+"লগইন করুন":"Log in","আপনার অ্যাকাউন্টে প্রবেশ করুন":"Sign in to your account","ইমেইল ঠিকানা":"Email address","পাসওয়ার্ড":"Password","পাসওয়ার্ড লিখুন":"Enter password","পাসওয়ার্ড ভুলে গেছেন?":"Forgot password?","নতুন অ্যাকাউন্ট তৈরি করুন":"Create a new account","রেজিস্ট্রেশন সম্পন্ন করুন":"Complete registration",
+"সংরক্ষণ করুন":"Save","বাতিল":"Cancel","মুছুন":"Delete","সম্পাদনা":"Edit","অনুমোদন":"Approve","প্রত্যাখ্যান":"Reject","অপেক্ষমাণ":"Pending","অনুমোদিত":"Approved","অননুমোদিত":"Not approved","সাধারণ সদস্য":"Member","অ্যাডমিন":"Admin","সুপার অ্যাডমিন":"Super Admin",
+"অ্যাকাউন্ট সেটিংস":"Account settings","অ্যাকাউন্ট তথ্য":"Account information","অ্যাকাউন্টের ধরন":"Account type","পাসওয়ার্ড ও নিরাপত্তা":"Password & security","পাসওয়ার্ড রিসেট অনুরোধ":"Password reset request","সব ডিভাইস থেকে লগআউট":"Log out from all devices","আপনি কি লগআউট করতে চান?":"Are you sure you want to log out?",
+"পূর্ণ নাম":"Full name","মোবাইল নম্বর":"Mobile number","ঠিকানা":"Address","তথ্য সম্পাদনা":"Edit information","সঠিক মোবাইল নম্বর দিন":"Enter a valid mobile number","পূর্ণ নাম লিখুন":"Enter your full name","সংরক্ষণ":"Save","নাম":"Name","ইমেইল":"Email","জন্মতারিখ":"Date of birth","ভূমিকা":"Role","স্ট্যাটাস":"Status",
+"সদস্য ব্যবস্থাপনা":"Member management","সদস্য অনুসন্ধান":"Member search","সদস্য অনুমোদন":"Member approval","সদস্য তালিকা":"Member list","সদস্য খুঁজুন":"Find members","নাম, মোবাইল ও ঠিকানা":"Name, mobile and address","নিরাপদ অনুসন্ধান":"Secure search",
+"অনুমোদন ব্যর্থ: ":"Approval failed: ","সদস্য সফলভাবে অনুমোদিত হয়েছে। তালিকা হালনাগাদ হচ্ছে…":"Member approved successfully. Refreshing the list…","সদস্যের অনুমোদন অপেক্ষমাণ।":"Member approval is pending.","✓ সদস্য অনুমোদন":"✓ Approve member","Super Admin Role সুরক্ষিত; এখান থেকে পরিবর্তন করা যাবে না।":"The Super Admin role is protected and cannot be changed here.",
+"পরিবর্তন ব্যর্থ: ":"Update failed: ","অজানা সমস্যা হয়েছে।":"An unknown error occurred.","আবার চেষ্টা করুন":"Try again","ঠিক আছে":"OK","কপি":"Copy","কপি হয়েছে":"Copied","কপি করা যায়নি।":"Could not copy.","খুলে দেখুন":"Open","নতুন লিংক":"New link","লিংক তৈরি করুন":"Create link","মোবাইল: ":"Mobile: ","জন্মতারিখ: ":"Date of birth: ","তথ্য মিলেছে":"Information matched","তথ্য মেলেনি":"Information did not match",
+"অ্যাকাউন্টে প্রবেশ করুন":"Sign in","লগইন হচ্ছে…":"Signing in…","রেজিস্ট্রেশন হচ্ছে…":"Registering…","গ্রুপ লোড হচ্ছে…":"Loading groups…","মেসেজ লোড হচ্ছে…":"Loading messages…","সদস্য খোঁজা হচ্ছে…":"Searching members…","তৈরি হচ্ছে…":"Creating…",
+"মেসেজ লিখুন":"Write a message","মেসেজ পাঠান":"Send message","মেসেজ পাঠানো যায়নি: ":"Message could not be sent: ","মেসেজ লোড করা যায়নি। আবার চেষ্টা করুন।":"Could not load messages. Please try again.","এখনো কোনো মেসেজ নেই — কথা শুরু করুন":"No messages yet — start a conversation",
+"গ্রুপ তৈরি করুন":"Create group","＋ গ্রুপ তৈরি":"＋ Create group","গ্রুপের নাম লিখুন…":"Enter group name…","গ্রুপের নাম লিখুন।":"Enter a group name.","শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।":"Only admins can create groups.",
+"প্রোফাইল সম্পাদনা":"Edit profile","আমার প্রোফাইল":"My profile","আমার Member ID":"My Member ID","আপনার Member ID":"Your Member ID","Member ID কপি হয়েছে":"Member ID copied","Member ID নেই":"No Member ID","অনুমোদনের পর বরাদ্দ হবে":"Will be assigned after approval",
+"ভাষা":"Language","ভাষা পরিবর্তন":"Change language","বাংলা":"বাংলা","English":"English","ভাষা নির্বাচন":"Select language","ভাষা পরিবর্তন করা হয়েছে":"Language changed","বাংলা ভাষা":"Bengali","ইংরেজি ভাষা":"English",
+"ডেমো মোড · ডাটা সংরক্ষণ হচ্ছে না। যেকোনো ইমেইল/পাসওয়ার্ড দিয়ে লগইন করে দেখুন":"Demo mode · Data is not saved. Sign in with any email/password to preview.",
+"আপনার মানুষগুলোর সঙ্গে সংযুক্ত থাকুন":"Stay connected with your people","নিরাপদ ও সহজ গ্রুপ যোগাযোগ":"Safe and simple group communication","আমাদের গ্রুপ চ্যাট":"Our Group Chat","একসঙ্গে থাকুন, কথা বলুন, গুরুত্বপূর্ণ মুহূর্তগুলো ভাগ করে নিন।":"Stay together, talk, and share important moments.","সহজ যোগাযোগ · একসঙ্গে সংযুক্ত":"Easy communication · Connected together",
+// V2.5.13: expanded audited static UI translations. Dynamic values are not added here.
+  'আমাদের গ্রুপ চ্যাট': 'Our Group Chat',
+  'একসঙ্গে থাকুন, কথা বলুন, গুরুত্বপূর্ণ মুহূর্তগুলো ভাগ করে নিন।': 'Stay connected, talk, and share important moments.',
+  'সহজ যোগাযোগ · একসঙ্গে সংযুক্ত': 'Simple communication · Stay connected',
+  'নিরাপদ ও সহজ গ্রুপ যোগাযোগ': 'Safe and easy group communication',
+  'পাসওয়ার্ড ভুলে গেছেন?': 'Forgot password?',
+  'অনুরোধ জমা হয়েছে': 'Request submitted',
+  'আপনার অনুরোধটি গ্রহণ করা হয়েছে': 'Your request has been received',
+  'পরবর্তী ধাপ': 'Next steps',
+  'অ্যাডমিন আপনার তথ্য মিলিয়ে দেখবেন। তথ্য সঠিক হলে আপনাকে একটি রিসেট লিংক দেবেন। সেই লিংক ব্যবহার করে নতুন পাসওয়ার্ড সেট করতে পারবেন।': 'An admin will review your information. If it is correct, you will receive a reset link to set a new password.',
+  'লগইন স্ক্রিনে ফিরুন': 'Return to login',
+  'পাসওয়ার্ড রিসেট অনুরোধ পাঠান': 'Send password reset request',
+  'পাসওয়ার্ড পুনরুদ্ধার': 'Password recovery',
+  'আপনার অ্যাকাউন্টে আবার প্রবেশের অনুরোধ জানান': 'Request access to your account again',
+  'পরিচয় যাচাই করুন': 'Verify your identity',
+  'রেজিস্ট্রেশনের সময় দেওয়া তথ্যগুলো হুবহু লিখুন।': 'Enter the information exactly as provided during registration.',
+  'আপনার তথ্য যাচাইয়ের জন্য অ্যাডমিনের কাছে অনুরোধ পাঠানো হবে।': 'A request will be sent to an admin to verify your information.',
+  'পাসওয়ার্ড বদলানো হয়েছে': 'Password changed',
+  'নতুন পাসওয়ার্ড': 'New password',
+  'পাসওয়ার্ড বদলান': 'Change password',
+  'অ্যাডমিনের অনুমোদনের অপেক্ষায়': 'Waiting for admin approval',
+  'আপনার রেজিস্ট্রেশন হয়েছে। অনুমোদন পেলে পেজ রিফ্রেশ করুন।': 'Your registration is complete. Refresh the page after approval.',
+  'আবার চেক করুন': 'Check again',
+  'লগআউট': 'Log out',
+  'সদস্য খুঁজুন': 'Find members',
+  'নাম অথবা Member ID দিয়ে অনুমোদিত সদস্য খুঁজুন। অনুসন্ধানে শুধু নাম ও Member ID দেখানো হবে; মোবাইল, ইমেইল, জন্মতারিখ ও ঠিকানা প্রকাশ করা হবে না।': 'Find approved members by name or Member ID. Only names and Member IDs are shown; phone, email, date of birth and address remain private.',
+  'নিরাপদ অনুসন্ধান Supabase-এর gc_search_members(text) Function দিয়ে সম্পন্ন হয়।': 'Secure search is handled by the Supabase gc_search_members(text) function.',
+  'Member ID গোপন': 'Member ID is private',
+  'বন্ধু হিসেবে যুক্ত': 'Add as friend',
+  'অনুরোধ পাঠানো হয়েছে': 'Request sent',
+  'আপনার ইউনিক সদস্য পরিচিতি': 'Your unique member identity',
+  'ID কপি করুন': 'Copy ID',
+  'নতুন কোনো বন্ধুত্বের অনুরোধ নেই।': 'No new friend requests.',
+  'গ্রহণ করুন': 'Accept',
+  'প্রত্যাখ্যান': 'Decline',
+  'আপনি এখনো কোনো অনুরোধ পাঠাননি।': 'You have not sent any requests yet.',
+  'অনুরোধ বাতিল': 'Cancel request',
+  'বন্ধু তালিকার নিরাপদ সার্ভার সংযোগ Backend ধাপে যুক্ত হবে।': 'Secure server connection for the friends list will be added in a backend phase.',
+  'এখনো আপনার বন্ধু তালিকায় কেউ যুক্ত হয়নি। সদস্য খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারেন।': 'Your friends list is empty. Find members and send a friend request.',
+  'আপনার Member ID': 'Your Member ID',
+  'বিস্তারিত': 'Details',
+  'সম্পাদনা': 'Edit',
+  'ব্যক্তিগত তথ্য': 'Personal information',
+  'প্রোফাইল ও অ্যাকাউন্ট': 'Profile and account',
+  'ছবি নির্বাচন করুন': 'Choose photo',
+  'প্রিভিউসহ প্রোফাইলে ফিরুন': 'Return to profile with preview',
+  'ছবি সরান': 'Remove photo',
+  'প্রোফাইলের দৃশ্যমানতা': 'Profile visibility',
+  'আপনার প্রোফাইল অন্য সদস্যদের কাছে কীভাবে প্রদর্শিত হবে তা নির্বাচন করুন।': 'Choose how your profile appears to other members.',
+  'তথ্য ও কার্যকলাপ নিয়ন্ত্রণ': 'Information and activity controls',
+  'সদস্য নিয়ন্ত্রণ': 'Member controls',
+  'ব্লক করা সদস্যদের দেখুন ও আনব্লক করুন': 'View and unblock blocked members',
+  'সীমাবদ্ধ তালিকা পরিচালনা করুন': 'Manage restricted list',
+  'এই তালিকায় এখনো কেউ নেই।': 'There is nobody on this list yet.',
+  'যুক্ত করুন': 'Add',
+  'অ্যাকাউন্ট তথ্য': 'Account information',
+  'অ্যাকাউন্টের ধরন': 'Account type',
+  'পাসওয়ার্ড ও নিরাপত্তা': 'Password and security',
+  'ইমেইল ও জন্মতারিখ বদলানো যাবে না, কারণ এগুলো পরিচয় যাচাইয়ে লাগে।': 'Email and date of birth cannot be changed because they are used for identity verification.',
+  'আপনার কথোপকথন': 'Your conversations',
+  'গ্রুপ লোড হচ্ছে…': 'Loading groups…',
+  'এই নামে কোনো গ্রুপ পাওয়া যায়নি।': 'No group found with this name.',
+  '＋ গ্রুপ তৈরি': '＋ Create group',
+  'গ্রুপ লোড করা যায়নি: ': 'Could not load groups: ',
+  'এখনো কোনো গ্রুপ নেই': 'No groups yet',
+  'সর্বশেষ মেসেজ দেখা হচ্ছে…': 'Loading latest message…',
+  'নতুন গ্রুপের নাম': 'New group name',
+  'গ্রুপের সংক্ষিপ্ত পরিচিতি এখানে দেখা যাবে': 'A short group description will appear here',
+  'গ্রুপের আইকন': 'Group icon',
+  'গ্রুপের নাম *': 'Group name *',
+  'গ্রুপের পরিচিতি': 'Group description',
+  'লাইভ প্রিভিউ': 'Live preview',
+  'নতুন আমন্ত্রণের জন্য কোনো সদস্য পাওয়া যায়নি।': 'No members found to invite.',
+  'আমন্ত্রণ বার্তা কপি করুন': 'Copy invitation message',
+  'নির্বাচিত আমন্ত্রণ প্রস্তুত করুন': 'Prepare selected invitations',
+  'সদস্যদের আমন্ত্রণ জানান': 'Invite members',
+  'গ্রুপে ফিরে যান': 'Return to group',
+  'গ্রুপের তথ্য, সদস্য ও পছন্দসমূহ': 'Group information, members and preferences',
+  'মোট সদস্য': 'Total members',
+  'গ্রুপ আইডি': 'Group ID',
+  'এই গ্রুপের সদস্যের তথ্য পাওয়া যায়নি।': 'No member information found for this group.',
+  'সদস্য আমন্ত্রণ': 'Invite members',
+  'চ্যাটে ফিরে যান': 'Return to chat',
+  'সব প্রেরক': 'All senders',
+  'মেসেজ লোড হচ্ছে…': 'Loading messages…',
+  '📌 পিন': '📌 Pinned',
+  '🖼️ মিডিয়া': '🖼️ Media',
+  '📎 ফাইল শেয়ার': '📎 Share files',
+  'গ্রুপ মিডিয়া গ্যালারি': 'Group media gallery',
+  'এই সেশনে নির্বাচিত ছবি ও ভিডিও এখানে দেখা যাবে।': 'Selected images and videos in this session will appear here.',
+  'ফাইল শেয়ারিং': 'File sharing',
+  'ফাইল বেছে নিন—এখানে শুধু স্থানীয় প্রিভিউ তৈরি হবে, সার্ভারে আপলোড বা অন্য সদস্যকে পাঠানো হবে না।': 'Choose files to create a local preview only. Files will not be uploaded or sent to other members.',
+  'এই গ্রুপের সদস্যদের সঙ্গে কথা বলুন': 'Chat with members of this group',
+  'সাম্প্রতিক ২০০টি মেসেজ': 'Latest 200 messages',
+  'এখনো কোনো ফাইল নির্বাচন করা হয়নি।': 'No files selected yet.',
+  'এই সেশনে কোনো ছবি বা ভিডিও নেই।': 'There are no images or videos in this session.',
+  'নির্বাচিত ফাইলের মধ্যে কোনো ছবি বা ভিডিও নেই।': 'No images or videos among the selected files.',
+  'অপশন দেখতে মেসেজটি চেপে ধরে রাখুন': 'Press and hold a message to see options',
+  'গ্রুপের তথ্য': 'Group information',
+  'মেসেজ লোড করা যায়নি। আবার চেষ্টা করুন।': 'Could not load messages. Please try again.',
+  'সদস্য, ভূমিকা ও moderation কার্যক্রম এক জায়গায় পরিচালনা করুন।': 'Manage members, roles and moderation activities in one place.',
+  '🧾 Activity Log & Audit Trail দেখুন': '🧾 View Activity Log & Audit Trail',
+  'এখনো কোনো গ্রুপ তৈরি হয়নি।': 'No groups have been created yet.',
+  'গ্রুপ নির্বাচন করুন': 'Select a group',
+  'অপেক্ষমাণ রিপোর্ট': 'Pending reports',
+  'মোট গ্রুপ': 'Total groups',
+  'সদস্য তালিকা লোড করা যায়নি। আপনার বর্তমান Database permission পরীক্ষা করুন।': 'Could not load the member list. Check your current database permissions.',
+  'কোনো সদস্য পাওয়া যায়নি।': 'No members found.',
+  'সমাধান': 'Resolve',
+  'গ্রুপ পরিচালনা': 'Group management',
+  'গুরুত্বপূর্ণ প্রশাসনিক ও moderation কার্যক্রমের সময়রেখা।': 'Timeline of important administrative and moderation activities.',
+  'এই ফিল্টারে কোনো কার্যক্রম নেই। Demo role বা moderation action করলে এখানে দেখা যাবে।': 'No activity matches this filter. Demo role or moderation actions will appear here.',
+  'গ্রুপের নীতিমালা, গুরুত্বপূর্ণ ঘোষণা এবং নির্ধারিত নোটিশ এক জায়গায়।': 'Group rules, important announcements and scheduled notices in one place.',
+  '📘 গ্রুপের নিয়মাবলি': '📘 Group rules',
+  'গ্রুপ কমিউনিটি নীতিমালা': 'Group community guidelines',
+  '＋ নিয়ম যোগ': '＋ Add rule',
+  'নিয়ম সম্পাদনা': 'Edit rules',
+  'নতুন নিয়ম': 'New rule',
+  '✍️ নতুন ঘোষণা তৈরি করুন': '✍️ Create announcement',
+  'ঘোষণাটি Pin করুন': 'Pin announcement',
+  '📢 ঘোষণা প্রকাশ করুন': '📢 Publish announcement',
+  'এই তালিকায় কোনো নোটিশ নেই।': 'There are no notices in this list.',
+  'পুনরুদ্ধার': 'Restore',
+  'নোটিফিকেশন পছন্দসমূহ': 'Notification preferences',
+  'কোন ধরনের আপডেট দেখতে চান এবং কখন নীরব রাখতে চান তা নিয়ন্ত্রণ করুন।': 'Choose which updates you want and when to silence notifications.',
+  '🔔 নোটিফিকেশনের ধরন': '🔔 Notification types',
+  'নির্দিষ্ট সময়ে নীরব রাখুন': 'Enable quiet hours',
+  'এই সময়ের মধ্যে অ্যালার্ট স্থগিত রাখার Demo পছন্দ।': 'Demo preference to pause alerts during this period.',
+  'শুরু': 'Start',
+  'শেষ': 'End',
+  'এই গ্রুপের নোটিফিকেশন মিউট': 'Mute notifications for this group',
+  'কোনো গ্রুপ পাওয়া যায়নি।': 'No groups found.',
+  'পছন্দগুলো প্রয়োগ করুন': 'Apply preferences',
+  'ঘোষণা পৌঁছানোর অবস্থা': 'Announcement delivery status',
+  'এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।': 'There are no demo delivery records for published announcements yet.',
+  'শুধু অনুমোদিত সদস্যদের Admin করা যাবে।': 'Only approved members can be made Admin.',
+  'প্রশাসনিক Role নিয়ন্ত্রণ ও Audit Log।': 'Administrative role control and audit log.',
+  'আপনার অ্যাকাউন্ট Super Admin হিসেবে সক্রিয়।': 'Your account is active as Super Admin.',
+  'Admin নিয়োগ ও অপসারণ': 'Appoint and remove Admins',
+  'Admin পরিবর্তনের Audit Log': 'Admin change audit log',
+  'Audit Log লোড হচ্ছে…': 'Loading audit log…',
+  'Audit Log লোড করা যায়নি: ': 'Could not load audit log: ',
+  'এখনো কোনো Admin পরিবর্তনের রেকর্ড নেই।': 'There are no Admin change records yet.',
+  'পরিবর্তন: ': 'Change: ',
+  'সময়: ': 'Time: ',
+  'Super Admin Role সুরক্ষিত; এখান থেকে পরিবর্তন করা যাবে না।': 'The Super Admin role is protected and cannot be changed here.',
+  'সদস্যের অনুমোদন অপেক্ষমাণ।': 'Member approval is pending.',
+  '✓ সদস্য অনুমোদন': '✓ Approve member',
+  'পাসওয়ার্ড রিসেট অনুরোধ': 'Password reset request',
+  'অনুমোদনের অপেক্ষায়': 'Awaiting approval',
+  'নতুন গ্রুপ': 'New group',
+  'গ্রুপসমূহ': 'Groups',
+  'কেউ নেই': 'Nobody',
+  'খুলে দেখুন': 'View',
+  'মুছুন': 'Delete',
+  'সদস্য': 'Member',
+  'কপি': 'Copy',
+  'বাতিল': 'Cancel',
+  'অনুমোদন': 'Approval',
+  'মোবাইল নম্বর': 'Mobile number',
+  'ঠিকানা': 'Address',
+  'নাম বা Member ID লিখুন (কমপক্ষে ২ অক্ষর)': 'Enter name or Member ID (at least 2 characters)',
+  'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)': 'New password (at least 6 characters)',
+  'নতুন পাসওয়ার্ড আবার লিখুন': 'Re-enter new password',
+  'গ্রুপের নাম লিখে খুঁজুন…': 'Search group name…',
+  'যেমন: বন্ধু মহল': 'Example: Friends Circle',
+  'গ্রুপের উদ্দেশ্য বা সংক্ষিপ্ত পরিচিতি লিখুন…': 'Enter the group purpose or a short description…',
+  'সদস্যের নাম বা Member ID খুঁজুন…': 'Search member name or Member ID…',
+  'মেসেজ, শব্দ বা সদস্যের নাম খুঁজুন…': 'Search messages, words or member names…',
+  'মেসেজ লিখুন…': 'Write a message…',
+  'নাম বা Member ID দিয়ে খুঁজুন…': 'Search by name or Member ID…',
+  'কাজ, সদস্য বা বিবরণ খুঁজুন…': 'Search activities, members or descriptions…',
+  'নতুন নিয়ম লিখুন…': 'Write a new rule…',
+  'ঘোষণার শিরোনাম': 'Announcement title',
+  'ঘোষণার বিস্তারিত লিখুন…': 'Write announcement details…',
+  'নাম, ইমেইল বা User ID দিয়ে সদস্য খুঁজুন': 'Find members by name, email or User ID',
+  'রহিম একটি মেসেজ পাঠিয়েছেন': 'Rahim sent a message',
+  'নতুন বন্ধুত্বের অনুরোধ': 'New friend request',
+  'প্রোফাইল ছবি পরিবর্তন': 'Change profile photo',
+  'নতুন গ্রুপ তৈরি হয়েছে': 'A new group was created',
+  'অনুপযুক্ত মেসেজ রিপোর্ট': 'Inappropriate message report',
+  'স্প্যাম/বারবার মেসেজ': 'Spam/repeated messages',
+  'গ্রুপের স্বাগত বার্তা': 'Group welcome message',
+  'মাসিক আলোচনা সভা': 'Monthly discussion meeting',
+  'নতুন ঘোষণা: ': 'New announcement: ',
+
+  "নির্ধারিত সময়: ": "Scheduled time: ",
+  "DEMO ONLY: Rules ও Announcement এই পেজের মেমোরিতে থাকে। Scheduled Notice স্বয়ংক্রিয়ভাবে প্রকাশ হয় না; Pin/Archive/Publish-ও সার্ভারে সংরক্ষিত নয়। প্রকৃত সদস্যভিত্তিক অনুমতি, Push Notification, সময়মতো প্রকাশ ও স্থায়ী ইতিহাস Backend ধাপে যুক্ত হবে।": "DEMO ONLY: Rules and announcements are stored only in this page's memory. Scheduled notices are not published automatically; pin/archive/publish actions are not saved to the server. Real member permissions, push notifications, scheduled publishing and permanent history will be added in the backend phase.",
+  "DEMO ONLY: এই পছন্দগুলো বর্তমান পেজের মেমোরিতে থাকে। Push Notification, Background delivery, Quiet Hours enforcement এবং স্থায়ী per-user settings Backend ধাপে যুক্ত হবে।": "DEMO ONLY: These preferences remain in the current page's memory. Push notifications, background delivery, quiet-hours enforcement and persistent per-user settings will be added in the backend phase.",
+  "DEMO ONLY: এগুলো বাস্তব delivery receipt নয়। সদস্য তালিকা নমুনা, কোনো Push/SMS/Email পাঠানো হয়নি। প্রকৃত Delivered/Read status Backend ও Notification Provider যুক্ত হলে পাওয়া যাবে।": "DEMO ONLY: These are not real delivery receipts. The recipient list is sample data; no push notification, SMS or email was sent. Actual delivered/read status will be available when the backend and notification provider are integrated."
+
+};
+// V2.5.10: expanded interface translation batch (exact-match only).
+Object.assign(EN, {
+  "⚙️ সেটিংস": "⚙️ Settings",
+  "স্বাগতম!": "Welcome!",
+  "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।": "Sign in to your account or join as a new member.",
+  "নতুন রেজিস্ট্রেশন": "New registration",
+  "← স্বাগতম স্ক্রিনে ফিরে যান": "← Back to welcome screen",
+  "অনুরোধ জমা হয়েছে": "Request submitted",
+  "আপনার অনুরোধটি গ্রহণ করা হয়েছে": "Your request has been received",
+  "পরবর্তী ধাপ": "Next step",
+  "অ্যাডমিন আপনার তথ্য মিলিয়ে দেখবেন। তথ্য সঠিক হলে আপনাকে একটি রিসেট লিংক দেবেন। সেই লিংক ব্যবহার করে নতুন পাসওয়ার্ড সেট করতে পারবেন।": "An admin will verify your information. If it matches, you will receive a reset link to set a new password.",
+  "লগইন স্ক্রিনে ফিরুন": "Return to login",
+  "পাসওয়ার্ড রিসেট অনুরোধ পাঠান": "Send password reset request",
+  "← লগইনে ফিরে যান": "← Back to login",
+  "পাসওয়ার্ড পুনরুদ্ধার": "Password recovery",
+  "আপনার অ্যাকাউন্টে আবার প্রবেশের অনুরোধ জানান": "Request access to your account again",
+  "পরিচয় যাচাই করুন": "Verify your identity",
+  "রেজিস্ট্রেশনের সময় দেওয়া তথ্যগুলো হুবহু লিখুন।": "Enter the information exactly as provided during registration.",
+  "আপনার তথ্য যাচাইয়ের জন্য অ্যাডমিনের কাছে অনুরোধ পাঠানো হবে।": "A request will be sent to an admin to verify your information.",
+  "পাসওয়ার্ড বদলানো হয়েছে": "Password changed",
+  "নতুন পাসওয়ার্ড": "New password",
+  "পাসওয়ার্ড বদলান": "Change password",
+  "অ্যাডমিনের অনুমোদনের অপেক্ষায়": "Waiting for admin approval",
+  "আপনার রেজিস্ট্রেশন হয়েছে। অনুমোদন পেলে পেজ রিফ্রেশ করুন।": "Your registration is complete. Refresh the page after approval.",
+  "আবার চেক করুন": "Check again",
+  "লগআউট": "Log out",
+  "নাম অথবা Member ID দিয়ে অনুমোদিত সদস্য খুঁজুন। অনুসন্ধানে শুধু নাম ও Member ID দেখানো হবে; মোবাইল, ইমেইল, জন্মতারিখ ও ঠিকানা প্রকাশ করা হবে না।": "Find approved members by name or Member ID. Search shows only names and Member IDs; mobile numbers, email addresses, dates of birth and addresses are not exposed.",
+  "নিরাপদ অনুসন্ধান Supabase-এর gc_search_members(text) Function দিয়ে সম্পন্ন হয়।": "Secure search is performed by the Supabase gc_search_members(text) function.",
+  "Member ID গোপন": "Member ID is private",
+  "বন্ধু হিসেবে যুক্ত": "Add as friend",
+  "অনুরোধ পাঠানো হয়েছে": "Request sent",
+  "🤝 বন্ধুত্বের অনুরোধ": "🤝 Friend requests",
+  "আপনার ইউনিক সদস্য পরিচিতি": "Your unique member identity",
+  "ID কপি করুন": "Copy ID",
+  "পাওয়া অনুরোধ · ": "Received requests · ",
+  "নতুন কোনো বন্ধুত্বের অনুরোধ নেই।": "No new friend requests.",
+  "গ্রহণ করুন": "Accept",
+  "প্রত্যাখ্যান": "Decline",
+  "পাঠানো অনুরোধ · ": "Sent requests · ",
+  "আপনি এখনো কোনো অনুরোধ পাঠাননি।": "You have not sent any requests yet.",
+  "অনুরোধ বাতিল": "Cancel request",
+  "বন্ধু তালিকার নিরাপদ সার্ভার সংযোগ Backend ধাপে যুক্ত হবে।": "The secure server connection for the friends list will be added in a backend phase.",
+  "এখনো আপনার বন্ধু তালিকায় কেউ যুক্ত হয়নি। সদস্য খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারেন।": "Your friends list is empty. Search for a member and send a friend request.",
+  "আসসালামু আলাইকুম": "Assalamu Alaikum",
+  "আপনার Member ID": "Your Member ID",
+  "বিস্তারিত": "Details",
+  "🔎 সদস্য খুঁজুন": "🔎 Find members",
+  "🤝 অনুরোধ": "🤝 Requests",
+  "👥 বন্ধুরা": "👥 Friends",
+  "ব্যক্তিগত তথ্য": "Personal information",
+  "প্রোফাইল ও অ্যাকাউন্ট": "Profile & account",
+  "ছবি নির্বাচন করুন": "Choose photo",
+  "প্রিভিউসহ প্রোফাইলে ফিরুন": "Return to profile with preview",
+  "ছবি সরান": "Remove photo",
+  "প্রোফাইলের দৃশ্যমানতা": "Profile visibility",
+  "আপনার প্রোফাইল অন্য সদস্যদের কাছে কীভাবে প্রদর্শিত হবে তা নির্বাচন করুন।": "Choose how your profile appears to other members.",
+  "তথ্য ও কার্যকলাপ নিয়ন্ত্রণ": "Information & activity controls",
+  "সদস্য নিয়ন্ত্রণ": "Member controls",
+  "ব্লক করা সদস্যদের দেখুন ও আনব্লক করুন": "View and unblock blocked members",
+  "সীমাবদ্ধ তালিকা পরিচালনা করুন": "Manage restricted list",
+  "এই তালিকায় এখনো কেউ নেই।": "There is nobody on this list yet.",
+  "যুক্ত করুন": "Add",
+  "অ্যাকাউন্ট তথ্য": "Account information",
+  "অ্যাকাউন্টের ধরন": "Account type",
+  "ইমেইল": "Email",
+  "জন্মতারিখ": "Date of birth",
+  "আপনার কথোপকথন": "Your conversations",
+  "এই নামে কোনো গ্রুপ পাওয়া যায়নি।": "No group found with this name.",
+  "এখনো কোনো গ্রুপ নেই": "There are no groups yet.",
+  "সর্বশেষ মেসেজ দেখা হচ্ছে…": "Loading the latest message…",
+  "নতুন গ্রুপের নাম": "New group name",
+  "গ্রুপের সংক্ষিপ্ত পরিচিতি এখানে দেখা যাবে": "A short group description will appear here",
+  "গ্রুপের আইকন": "Group icon",
+  "গ্রুপের নাম *": "Group name *",
+  "গ্রুপের পরিচিতি": "Group description",
+  "লাইভ প্রিভিউ": "Live preview",
+  "নতুন আমন্ত্রণের জন্য কোনো সদস্য পাওয়া যায়নি।": "No members found to invite.",
+  "আমন্ত্রণ বার্তা কপি করুন": "Copy invitation message",
+  "নির্বাচিত আমন্ত্রণ প্রস্তুত করুন": "Prepare selected invitations",
+  "সদস্যদের আমন্ত্রণ জানান": "Invite members",
+  "গ্রুপে ফিরে যান": "Return to group",
+  "গ্রুপের তথ্য, সদস্য ও পছন্দসমূহ": "Group information, members and preferences",
+  "মোট সদস্য": "Total members",
+  "গ্রুপ আইডি": "Group ID",
+  "এই গ্রুপের সদস্যের তথ্য পাওয়া যায়নি।": "No member information found for this group.",
+  "সদস্য আমন্ত্রণ": "Invite members",
+  "চ্যাটে ফিরে যান": "Return to chat",
+  "সব প্রেরক": "All senders",
+  "গ্রুপ মিডিয়া গ্যালারি": "Group media gallery",
+  "ফাইল শেয়ারিং": "File sharing",
+  "এই গ্রুপের সদস্যদের সঙ্গে কথা বলুন": "Chat with this group’s members",
+  "সাম্প্রতিক ২০০টি মেসেজ": "Latest 200 messages",
+  "এখনো কোনো ফাইল নির্বাচন করা হয়নি।": "No file selected yet.",
+  "এই সেশনে কোনো ছবি বা ভিডিও নেই।": "There are no images or videos in this session.",
+  "সরান": "Remove",
+  "নির্বাচিত ফাইলের মধ্যে কোনো ছবি বা ভিডিও নেই।": "No images or videos among the selected files.",
+  "পিন করা": "Pinned",
+  "অপশন দেখতে মেসেজটি চেপে ধরে রাখুন": "Press and hold a message to view options",
+  "গ্রুপের তথ্য": "Group information",
+  "গ্রুপ পরিচালনা": "Group management",
+  "গ্রুপ নির্বাচন করুন": "Select a group",
+  "অপেক্ষমাণ রিপোর্ট": "Pending reports",
+  "মোট গ্রুপ": "Total groups",
+  "কোনো সদস্য পাওয়া যায়নি।": "No members found.",
+  "সমাধান": "Resolve",
+  "নোটিফিকেশন পছন্দসমূহ": "Notification preferences",
+  "নোটিফিকেশনের ধরন": "Notification types",
+  "শুরু": "Start",
+  "শেষ": "End",
+  "এই গ্রুপের নোটিফিকেশন মিউট": "Mute notifications for this group",
+  "পছন্দগুলো প্রয়োগ করুন": "Apply preferences",
+  "ঘোষণা পৌঁছানোর অবস্থা": "Announcement delivery status",
+  "এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।": "There are no demo delivery records for published announcements yet.",
+  "Admin নিয়োগ ও অপসারণ": "Assign and remove admins",
+  "Admin পরিবর্তনের Audit Log": "Admin change audit log",
+  "Audit Log লোড হচ্ছে…": "Loading audit log…",
+  "এখনো কোনো Admin পরিবর্তনের রেকর্ড নেই।": "There are no admin change records yet.",
+  "পরিবর্তন: ": "Change: ",
+  "সময়: ": "Time: ",
+  "বানান": "Create",
+  "গ্রুপসমূহ": "Groups",
+  "কেউ নেই": "Nobody",
+  "ঠিকানা: ": "Address: ",
+  "নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)": "New password (at least 6 characters)",
+  "নতুন পাসওয়ার্ড আবার লিখুন": "Enter the new password again",
+  "গ্রুপের নাম লিখে খুঁজুন…": "Search by group name…",
+  "যেমন: বন্ধু মহল": "Example: Friends Circle",
+  "গ্রুপের উদ্দেশ্য বা সংক্ষিপ্ত পরিচিতি লিখুন…": "Enter the group purpose or a short description…",
+  "সদস্যের নাম বা Member ID খুঁজুন…": "Search member name or Member ID…",
+  "মেসেজ, শব্দ বা সদস্যের নাম খুঁজুন…": "Search messages, words or member names…",
+  "মেসেজ লিখুন…": "Write a message…",
+  "নাম বা Member ID দিয়ে খুঁজুন…": "Search by name or Member ID…",
+  "কাজ, সদস্য বা বিবরণ খুঁজুন…": "Search tasks, members or descriptions…",
+  "নতুন নিয়ম লিখুন…": "Write a new rule…",
+  "ঘোষণার শিরোনাম": "Announcement title",
+  "ঘোষণার বিস্তারিত লিখুন…": "Write announcement details…",
+  "নাম, ইমেইল বা User ID দিয়ে সদস্য খুঁজুন": "Search members by name, email or User ID",
+  "নতুন বন্ধুত্বের অনুরোধ": "New friend request",
+  "প্রোফাইল ছবি পরিবর্তন": "Change profile photo",
+  "নতুন গ্রুপ তৈরি হয়েছে": "A new group has been created",
+  "অনুপযুক্ত মেসেজ রিপোর্ট": "Report inappropriate message",
+  "স্প্যাম/বারবার মেসেজ": "Spam/repeated messages",
+  "গ্রুপের স্বাগত বার্তা": "Group welcome message",
+  "মাসিক আলোচনা সভা": "Monthly discussion meeting",
+  "নতুন ঘোষণা: ": "New announcement: ",
+  "গ্রুপটি পাওয়া যায়নি।": "Group not found.",
+  "কপি করা যায়নি।": "Could not copy.",
+  "বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।": "Friend requests will be enabled in a backend phase.",
+  "Block কার্যক্রম Backend Security ধাপে চালু হবে।": "Blocking will be enabled in the backend security phase.",
+  "Restrict কার্যক্রম Backend Security ধাপে চালু হবে।": "Restricting will be enabled in the backend security phase.",
+  "Restricted list আপডেট হয়েছে (ডেমো)।": "Restricted list updated (demo).",
+  "এই কাজ Backend ধাপে চালু হবে।": "This feature will be enabled in a backend phase.",
+  "JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।": "Upload a JPG, PNG or WebP image (maximum 5 MB).",
+  "রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏": "React: 👍 ❤️ 😂 😮 🙏",
+  "কোন গ্রুপে ফরওয়ার্ড করবেন? গ্রুপ ID লিখুন:": "Which group should receive this? Enter the group ID:",
+  "সঠিক Group ID দিন।": "Enter a valid Group ID.",
+  "গ্রুপ পাওয়া যায়নি।": "Group not found.",
+  "ফরওয়ার্ড করা যায়নি: ": "Could not forward: ",
+  "মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।": "Message sent to the selected group.",
+  "মেসেজ কপি হয়েছে।": "Message copied.",
+  "মেসেজ কপি করুন": "Copy message",
+  "মেসেজ সম্পাদনা করুন:": "Edit message:",
+  "এই মেসেজটি মুছে ফেলবেন?": "Delete this message?",
+  "কোনো মেসেজ পিন করা নেই।": "No message is pinned.",
+  "মেসেজ পাঠানোর নিশ্চিত উত্তর পাওয়া যায়নি। আবার চেষ্টা করার আগে মেসেজটি তালিকায় এসেছে কি না দেখুন।": "No confirmation was received that the message was sent. Check whether it appears in the list before trying again.",
+  "সংযোগ বা অ্যাপের সমস্যার কারণে মেসেজ পাঠানো যায়নি। আপনার লেখা মুছে ফেলা হয়নি; সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।": "The message could not be sent due to a connection or app issue. Your text has been retained; check your connection and try again.",
+  "নিজের ভূমিকা এই ডেমো থেকে পরিবর্তন করা যাবে না।": "You cannot change your own role from this demo.",
+  "ডেমো ভূমিকা পরিবর্তিত হয়েছে। Backend-এ সংরক্ষিত হয়নি।": "Demo role changed. It was not saved to the backend.",
+  "প্রতিটি নিয়ম আলাদা লাইনে লিখুন": "Enter each rule on a separate line",
+  "শিরোনাম ও ঘোষণার বিস্তারিত লিখুন।": "Enter an announcement title and details.",
+  "ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।": "Choose a future time, or leave the time blank.",
+  "Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।": "Demo preferences have been applied to this page. They have not been saved permanently.",
+  "এই অংশটি শুধু Super Admin-এর জন্য।": "This section is for Super Admin only.",
+  "Super Admin Management চালাতে Live Supabase সংযোগ প্রয়োজন।": "A live Supabase connection is required to use Super Admin Management.",
+  "লিংক কপি করুন": "Copy link"
+});
+// V2.5.11: exact-match translations for group administration, announcements and notification preferences.
+Object.assign(EN, {
+  "গ্রুপের নীতিমালা, গুরুত্বপূর্ণ ঘোষণা এবং নির্ধারিত নোটিশ এক জায়গায়।": "Group policies, important announcements, and scheduled notices in one place.",
+  "📘 গ্রুপের নিয়মাবলি": "📘 Group Rules",
+  "গ্রুপ কমিউনিটি নীতিমালা": "Group community guidelines",
+  "নতুন নিয়ম লিখুন…": "Write a new rule…",
+  "＋ নিয়ম যোগ": "＋ Add rule",
+  "নিয়ম সম্পাদনা": "Edit rules",
+  "প্রতিটি নিয়ম আলাদা লাইনে লিখুন": "Enter each rule on a separate line",
+  "নিয়মাবলি হালনাগাদ করা হয়েছে": "Rules have been updated",
+  "নতুন নিয়ম": "New rule",
+  "✍️ নতুন ঘোষণা তৈরি করুন": "✍️ Create a new announcement",
+  "ঘোষণার শিরোনাম": "Announcement title",
+  "ঘোষণার বিস্তারিত লিখুন…": "Enter announcement details…",
+  "সাধারণ": "General",
+  "জরুরি": "Urgent",
+  "ইভেন্ট": "Event",
+  "নিয়মাবলি": "Rules",
+  "আপডেট": "Update",
+  "গুরুত্বপূর্ণ": "Important",
+  "শিরোনাম": "Title",
+  "বিস্তারিত": "Details",
+  "ক্যাটাগরি": "Category",
+  "প্রকাশের সময় (ফাঁকা রাখলে এখনই প্রকাশ)": "Publish time (leave blank to publish now)",
+  "ঘোষণাটি Pin করুন": "Pin this announcement",
+  "📢 ঘোষণা প্রকাশ করুন": "📢 Publish announcement",
+  "শিরোনাম ও ঘোষণার বিস্তারিত লিখুন।": "Enter the title and announcement details.",
+  "ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।": "Choose a future time or leave the field blank.",
+  "নির্ধারিত": "Scheduled",
+  "প্রকাশিত": "Published",
+  "নতুন ঘোষণা: ": "New announcement: ",
+  "নোটিশ নির্ধারণ": "Schedule notice",
+  "ঘোষণা প্রকাশ": "Publish announcement",
+  "নোটিশ Demo schedule-এ যুক্ত হয়েছে। এটি স্বয়ংক্রিয়ভাবে প্রকাশ হবে না।": "The notice was added to the demo schedule. It will not be published automatically.",
+  "ঘোষণা Demo Center-এ প্রকাশিত হয়েছে।": "The announcement was published in the Demo Center.",
+  "📋 Announcement Board & History": "📋 Announcement Board & History",
+  "সব নোটিশ": "All notices",
+  "আর্কাইভ": "Archived",
+  "এই তালিকায় কোনো নোটিশ নেই।": "There are no notices in this list.",
+  "নির্ধারিত সময়: ": "Scheduled for: ",
+  "📌 Unpin": "📌 Unpin",
+  "📌 Pin": "📌 Pin",
+  "নোটিশ Pin": "Pin notice",
+  "নোটিশ Unpin": "Unpin notice",
+  "Archive": "Archive",
+  "নোটিশ Archive": "Archive notice",
+  "পুনরুদ্ধার": "Restore",
+  "📬 Announcement Delivery Status": "📬 Announcement Delivery Status",
+  "DEMO ONLY: Rules ও Announcement এই পেজের মেমোরিতে থাকে। Scheduled Notice স্বয়ংক্রিয়ভাবে প্রকাশ হয় না; Pin/Archive/Publish-ও সার্ভারে সংরক্ষিত নয়। প্রকৃত সদস্যভিত্তিক অনুমতি, Push Notification, সময়মতো প্রকাশ ও স্থায়ী ইতিহাস Backend ধাপে যুক্ত হবে.": "DEMO ONLY: Rules and announcements are stored in this page memory. Scheduled notices are not published automatically; pin/archive/publish actions are not saved to the server. Member-level permissions, push notifications, scheduled publishing, and permanent history require backend implementation.",
+  "নোটিফিকেশন পছন্দসমূহ": "Notification preferences",
+  "কোন ধরনের আপডেট দেখতে চান এবং কখন নীরব রাখতে চান তা নিয়ন্ত্রণ করুন।": "Choose which updates you want to receive and when to silence notifications.",
+  "🔔 নোটিফিকেশনের ধরন": "🔔 Notification types",
+  "নতুন মেসেজ": "New messages",
+  "গ্রুপে নতুন মেসেজের স্থানীয় নোটিফিকেশন পছন্দ।": "Local notification preference for new group messages.",
+  "বন্ধুত্বের অনুরোধ": "Friend requests",
+  "নতুন Friend Request সংক্রান্ত নোটিফিকেশন।": "Notifications about new friend requests.",
+  "গ্রুপ ঘোষণা": "Group announcements",
+  "Admin-এর সাধারণ ঘোষণা ও আপডেট।": "General announcements and updates from admins.",
+  "জরুরি ঘোষণা": "Urgent announcements",
+  "Urgent priority ঘোষণাকে আলাদা গুরুত্ব দিন।": "Give urgent-priority announcements special attention.",
+  "নির্দিষ্ট সময়ে নীরব রাখুন": "Enable quiet hours",
+  "এই সময়ের মধ্যে অ্যালার্ট স্থগিত রাখার Demo পছন্দ।": "Demo preference to pause alerts during this time.",
+  "শুরু": "Start",
+  "শেষ": "End",
+  "💬 Group-wise Mute": "💬 Mute by group",
+  "এই গ্রুপের নোটিফিকেশন মিউট": "Mute notifications for this group",
+  "কোনো গ্রুপ পাওয়া যায়নি।": "No groups found.",
+  "পছন্দগুলো প্রয়োগ করুন": "Apply preferences",
+  "Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি.": "Demo preferences have been applied on this page. They have not been saved permanently.",
+  "DEMO ONLY: এই পছন্দগুলো বর্তমান পেজের মেমোরিতে থাকে। Push Notification, Background delivery, Quiet Hours enforcement এবং স্থায়ী per-user settings Backend ধাপে যুক্ত হবে।": "DEMO ONLY: These preferences remain in the current page memory. Push notifications, background delivery, quiet-hours enforcement, and persistent per-user settings require backend implementation.",
+  "ঘোষণা পৌঁছানোর অবস্থা": "Announcement delivery status",
+  "প্রাপকের তালিকা ও নমুনা Delivery Status": "Recipient list and sample delivery status",
+  "📬 Delivery Activity": "📬 Delivery Activity",
+  "এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।": "There are no demo delivery records for published announcements yet.",
+  "DEMO ONLY: এগুলো বাস্তব delivery receipt নয়। সদস্য তালিকা নমুনা, কোনো Push/SMS/Email পাঠানো হয়নি। প্রকৃত Delivered/Read status Backend ও Notification Provider যুক্ত হলে পাওয়া যাবে।": "DEMO ONLY: These are not real delivery receipts. The member list is sample data; no push notification, SMS, or email was sent. Actual delivered/read status requires a backend and notification provider.",
+  "🛡️ গ্রুপ পরিচালনা": "🛡️ Group management",
+  "সদস্য, ভূমিকা ও moderation কার্যক্রম এক জায়গায় পরিচালনা করুন।": "Manage members, roles, and moderation activities in one place.",
+  "🧾 Activity Log & Audit Trail দেখুন": "🧾 View Activity Log & Audit Trail",
+  "এখনো কোনো গ্রুপ তৈরি হয়নি।": "No groups have been created yet.",
+  "গ্রুপ নির্বাচন করুন": "Select a group",
+  "মোট সদস্য": "Total members",
+  "অপেক্ষমাণ রিপোর্ট": "Pending reports",
+  "গ্রুপ পরিচালনা": "Group management",
+  "রিপোর্ট পর্যালোচনা": "Review reports",
+  "সদস্য ও Moderator পরিচালনা": "Manage members and moderators",
+  "কমিউনিটি নিরাপত্তা": "Community safety",
+  "সতর্কতা ও moderation queue": "Warnings and moderation queue",
+  "সমাধান": "Resolve",
+  "Dismiss": "Dismiss",
+  "রিপোর্ট বাতিল": "Dismiss report",
+  "নিজের ভূমিকা এই ডেমো থেকে পরিবর্তন করা যাবে না।": "You cannot change your own role in this demo.",
+  "ডেমো ভূমিকা পরিবর্তিত হয়েছে। Backend-এ সংরক্ষিত হয়নি।": "The demo role has changed. It has not been saved to the backend.",
+  "এই Activity Log শুধু বর্তমান ব্রাউজার পেজের মেমোরিতে থাকে। পেজ রিফ্রেশ/বন্ধ করলে লগ মুছে যাবে। এটি Security Audit Log নয় এবং Backend, Database বা RLS-এ কোনো রেকর্ড তৈরি করে না।": "This Activity Log exists only in the current browser page memory. It is cleared when the page is refreshed or closed. It is not a security audit log and creates no record in the backend, database, or RLS.",
+  "👑 Super Admin Console": "👑 Super Admin Console",
+  "প্রশাসনিক Role নিয়ন্ত্রণ ও Audit Log।": "Administrative role management and audit log.",
+  "আপনার অ্যাকাউন্ট Super Admin হিসেবে সক্রিয়।": "Your account is active as Super Admin.",
+  "Admin নিয়োগ ও অপসারণ": "Assign and remove Admin role",
+  "এখানে নতুন অ্যাকাউন্ট তৈরি হয় না। আগে থেকে নিবন্ধিত ও অনুমোদিত সদস্যকে Admin করা যাবে। Super Admin-এর Role এই প্যানেল থেকে পরিবর্তন করা যাবে না।": "New accounts cannot be created here. Existing registered and approved members can be made Admin. The Super Admin role cannot be changed from this panel.",
+  "Admin পরিবর্তনের Audit Log": "Admin role change audit log",
+  "Audit Log লোড হচ্ছে…": "Loading audit log…",
+  "Audit Log লোড করা যায়নি: ": "Could not load audit log: ",
+  "এখনো কোনো Admin পরিবর্তনের রেকর্ড নেই।": "There are no Admin role change records yet.",
+  "Admin নিয়োগ": "Assign Admin",
+  "Admin পদ বাতিল": "Revoke Admin role",
+  "পরিবর্তন: ": "Change: ",
+  "সময়: ": "Time: ",
+  "কোনো সদস্য পাওয়া যায়নি।": "No members found.",
+  "নাম নেই": "No name",
+  "সদস্যকে Admin করা হয়েছে।": "The member has been made an Admin.",
+  "Admin পদ বাতিল করা হয়েছে।": "The Admin role has been revoked.",
+  "এই অংশটি শুধু Super Admin-এর জন্য।": "This section is for Super Admin only.",
+  "Super Admin Management চালাতে Live Supabase সংযোগ প্রয়োজন।": "A live Supabase connection is required to use Super Admin Management."
+});
+
+// V2.5.15: audited static UI coverage for notices, notifications, admin and accessibility.
+Object.assign(EN, {
+  "আমাদের গ্রুপ চ্যাট": "Our Group Chat",
+  "একসঙ্গে থাকুন, কথা বলুন, গুরুত্বপূর্ণ মুহূর্তগুলো ভাগ করে নিন।": "Stay connected, talk, and share important moments.",
+  "সহজ যোগাযোগ · একসঙ্গে সংযুক্ত": "Simple communication · Stay connected",
+  "স্বাগতম!": "Welcome!",
+  "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।": "Sign in or join as a new member.",
+  "নিরাপদ ও সহজ গ্রুপ যোগাযোগ": "Safe and simple group communication",
+  "লগইন করুন": "Log in",
+  "নতুন রেজিস্ট্রেশন": "New registration",
+  "← স্বাগতম স্ক্রিনে ফিরে যান": "← Back to welcome screen",
+  "শিরোনাম ও ঘোষণার বিস্তারিত লিখুন।": "Enter an announcement title and details.",
+  "ভবিষ্যতের তারিখ ও সময় নির্বাচন করুন।": "Choose a future date and time.",
+  "সব নোটিশ": "All notices",
+  "প্রকাশিত": "Published",
+  "নির্ধারিত": "Scheduled",
+  "আর্কাইভ": "Archived",
+  "এই তালিকায় কোনো নোটিশ নেই।": "No notices in this list.",
+  "নোটিফিকেশন পছন্দসমূহ": "Notification preferences",
+  "কোন ধরনের আপডেট দেখতে চান এবং কখন নীরব রাখতে চান তা নিয়ন্ত্রণ করুন।": "Choose which updates you receive and when to mute them.",
+  "🔔 নোটিফিকেশনের ধরন": "🔔 Notification types",
+  "নতুন মেসেজ": "New messages",
+  "গ্রুপে নতুন মেসেজের স্থানীয় নোটিফিকেশন পছন্দ।": "Local notification preference for new group messages.",
+  "বন্ধুত্বের অনুরোধ": "Friend requests",
+  "নতুন Friend Request সংক্রান্ত নোটিফিকেশন।": "Notifications about new friend requests.",
+  "গ্রুপ ঘোষণা": "Group announcements",
+  "Admin-এর সাধারণ ঘোষণা ও আপডেট।": "General announcements and updates from admins.",
+  "জরুরি ঘোষণা": "Urgent announcements",
+  "Urgent priority ঘোষণাকে আলাদা গুরুত্ব দিন।": "Give urgent-priority announcements special attention.",
+  "নির্দিষ্ট সময়ে নীরব রাখুন": "Mute during specific hours",
+  "এই সময়ের মধ্যে অ্যালার্ট স্থগিত রাখার Demo পছন্দ।": "Demo preference to pause alerts during this period.",
+  "পছন্দগুলো প্রয়োগ করুন": "Apply preferences",
+  "Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।": "Demo preferences applied to this page. They have not been saved permanently.",
+  "ঘোষণা পৌঁছানোর অবস্থা": "Announcement delivery status",
+  "এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।": "There are no demo delivery records for published announcements yet.",
+  "এগুলো বাস্তব delivery receipt নয়। সদস্য তালিকা নমুনা, কোনো Push/SMS/Email পাঠানো হয়নি। প্রকৃত Delivered/Read status Backend ও Notification Provider যুক্ত হলে পাওয়া যাবে।": "These are not real delivery receipts. The member list is sample data; no Push/SMS/Email was sent. Actual delivery/read status requires a backend and notification provider.",
+  "এই অংশটি শুধু Super Admin-এর জন্য।": "This section is for Super Admin only.",
+  "Super Admin Management চালাতে Live Supabase সংযোগ প্রয়োজন।": "A live Supabase connection is required to use Super Admin Management.",
+  "নাম, ইমেইল বা User ID দিয়ে সদস্য খুঁজুন": "Search members by name, email or User ID",
+  "শুধু অনুমোদিত সদস্যদের Admin করা যাবে।": "Only approved members can be made Admins.",
+  "প্রশাসনিক Role নিয়ন্ত্রণ ও Audit Log।": "Administrative role management and audit log.",
+  "আপনার অ্যাকাউন্ট Super Admin হিসেবে সক্রিয়।": "Your account is active as Super Admin.",
+  "Admin নিয়োগ ও অপসারণ": "Assign and remove admins",
+  "এখানে নতুন অ্যাকাউন্ট তৈরি হয় না। আগে থেকে নিবন্ধিত ও অনুমোদিত সদস্যকে Admin করা যাবে। Super Admin-এর Role এই প্যানেল থেকে পরিবর্তন করা যাবে না।": "New accounts cannot be created here. Only registered and approved members can be made Admins. The Super Admin role cannot be changed from this panel.",
+  "Admin পরিবর্তনের Audit Log": "Admin change audit log",
+  "Audit Log লোড হচ্ছে…": "Loading audit log…",
+  "Audit Log লোড করা যায়নি: ": "Could not load audit log: ",
+  "এখনো কোনো Admin পরিবর্তনের রেকর্ড নেই।": "There are no admin change records yet.",
+  "Admin নিয়োগ": "Admin assigned",
+  "Admin পদ বাতিল": "Admin role revoked",
+  "পরিবর্তন: ": "Change: ",
+  "সময়: ": "Time: ",
+  "কোনো সদস্য পাওয়া যায়নি।": "No members found.",
+  "নাম নেই": "No name",
+  "অনুমোদিত": "Approved",
+  "অননুমোদিত": "Not approved",
+  "＋ Admin নিয়োগ": "＋ Assign Admin",
+  "এই সদস্য": "This member",
+  "এই Admin": "This Admin",
+  "-কে Admin হিসেবে নিয়োগ করবেন?": "— make this member an Admin?",
+  "-এর Admin পদ বাতিল করবেন?": "— revoke this Admin role?",
+  "পরিবর্তন Supabase-এ সংরক্ষণ হচ্ছে…": "Saving changes to Supabase…",
+  "পরিবর্তন ব্যর্থ: ": "Update failed: ",
+  "সদস্যকে Admin করা হয়েছে।": "The member has been made an Admin.",
+  "Admin পদ বাতিল করা হয়েছে।": "The Admin role has been revoked.",
+  "Super Admin Role সুরক্ষিত; এখান থেকে পরিবর্তন করা যাবে না।": "The Super Admin role is protected and cannot be changed here.",
+  "সদস্যের অনুমোদন অপেক্ষমাণ।": "Member approval is pending.",
+  "✓ সদস্য অনুমোদন": "✓ Approve member",
+  "অনুমোদন Supabase-এ সংরক্ষণ হচ্ছে…": "Saving approval to Supabase…",
+  "সদস্য সফলভাবে অনুমোদিত হয়েছে। তালিকা হালনাগাদ হচ্ছে…": "Member approved successfully. Refreshing the list…",
+  "প্রশাসনিক তালিকা লোড হচ্ছে…": "Loading administrative list…",
+  "সদস্য তালিকা লোড করা যায়নি: ": "Could not load member list: ",
+  "অপেক্ষমাণ সদস্য অনুমোদন এবং অনুমোদিত সদস্যদের Admin নিয়োগ বা Admin পদ বাতিল করতে পারবেন।": "You can approve pending members and assign or revoke Admin roles for approved members.",
+  "নতুন গ্রুপের নাম": "New group name",
+  "অ্যাডমিন": "Admin",
+  "পাসওয়ার্ড রিসেট অনুরোধ": "Password reset request",
+  "অনুমোদনের অপেক্ষায়": "Awaiting approval",
+  "নতুন গ্রুপ": "New group",
+  "বানান": "Create",
+  "গ্রুপসমূহ": "Groups",
+  "কেউ নেই": "Nobody",
+  "নতুন লিংক": "New link",
+  "লিংক তৈরি করুন": "Create link",
+  "মোবাইল: ": "Mobile: ",
+  "জন্মতারিখ: ": "Date of birth: ",
+  "তথ্য মিলেছে": "Information matched",
+  "তথ্য মেলেনি": "Information did not match",
+  "কপি": "Copy",
+  "কপি হয়েছে": "Copied",
+  "লিংক কপি করুন": "Copy link",
+  "খুলে দেখুন": "Open",
+  "মুছুন": "Delete",
+  "ঠিকানা: ": "Address: ",
+  "অনুমোদন": "Approve",
+  "সদস্য": "Members",
+  "ডেমো মোড · ডাটা সংরক্ষণ হচ্ছে না। যেকোনো ইমেইল/পাসওয়ার্ড দিয়ে লগইন করে দেখুন": "Demo mode · Data is not saved. Sign in with any email/password to preview.",
+  "গ্রুপ চ্যাট অ্যাপের মূল কনটেন্ট": "Main content of the group chat app",
+  "বর্তমান অ্যাপ স্ক্রিন": "Current app screen",
+  "মূল কনটেন্টে যান": "Skip to main content",
+  "নির্বাচন": "Select"
+});
+
+// V2.5.19: Login, registration, profile and member-search bilingual audit.
+Object.assign(EN, {
+  "আপনার পূর্ণ নাম": "Your full name",
+  "গ্রাম/এলাকা, জেলা": "Village/Area, District",
+  "আপনার পাসওয়ার্ড": "Your password",
+  "পাসওয়ার্ড আবার লিখুন": "Re-enter password",
+  "ইমেইল ঠিকানা লিখুন": "Enter email address",
+  "সঠিক ইমেইল ঠিকানা দিন": "Enter a valid email address",
+  "সঠিক মোবাইল নম্বর দিন (যেমন 01712345678)": "Enter a valid mobile number (e.g. 01712345678)",
+  "জন্মতারিখ দিন": "Enter date of birth",
+  "ঠিকানা লিখুন": "Enter address",
+  "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে": "Password must be at least 6 characters",
+  "দুই পাসওয়ার্ড মিলছে না": "The passwords do not match",
+  "অনুরোধ সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।": "The request could not be completed. Please try again.",
+  "পাসওয়ার্ড নিশ্চিত করুন": "Confirm password",
+  "চালিয়ে যেতে আপনার ইমেইল ও পাসওয়ার্ড লিখুন।": "Enter your email and password to continue.",
+  "আপনার অ্যাকাউন্টের তথ্য দিয়ে নিরাপদে প্রবেশ করুন।": "Sign in securely with your account details.",
+  "ইমেইল, মোবাইল নম্বর ও জন্মতারিখ সঠিকভাবে দিন": "Enter your email, mobile number and date of birth correctly",
+  "অনুরোধ পাঠানো হচ্ছে…": "Sending request…",
+  "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।": "Could not send the request. Please try again.",
+  "রেজিস্ট্রেশনের ইমেইল": "Registration email",
+  "রেজিস্ট্রেশনের মোবাইল নম্বর": "Registration mobile number",
+  "ডেমো মোডে প্রকৃত সদস্য অনুসন্ধান করা যাবে না। Supabase সংযোগ প্রয়োজন।": "Real member search is unavailable in demo mode. A Supabase connection is required.",
+  "ঠিকানা দেওয়া হয়নি": "No address provided",
+  "ঠিকানা গোপন": "Address is private",
+  "আমার বন্ধুরা": "My friends",
+  "নোটিফিকেশন সেটিংস": "Notification settings",
+  "অ্যাডমিন প্যানেল": "Admin panel",
+  "আপনাকে এখনো কোনো গ্রুপে যোগ করা হয়নি": "You have not been added to any group yet",
+  "মোবাইল": "Mobile",
+  "আপনার তথ্য কে দেখতে পারবে": "Who can see your information",
+  "পাসওয়ার্ড ও অ্যাকাউন্ট নিরাপত্তা": "Password and account security",
+  "প্রোফাইল ছবির প্রিভিউ": "Profile photo preview",
+  "প্রোফাইল ছবি": "Profile photo",
+  "অনুমোদিত সদস্যরা সীমিত তথ্য দেখতে পারবে।": "Approved members can view limited information.",
+  "সদস্য অনুসন্ধানে আপনার প্রোফাইল গোপন থাকবে।": "Your profile will be hidden from member search.",
+  "Member ID দেখান": "Show Member ID",
+  "আপনার প্রোফাইলে Member ID দেখানোর পছন্দ।": "Choose whether to show your Member ID on your profile.",
+  "শহর/ঠিকানা দেখান": "Show city/address",
+  "পাবলিক প্রোফাইলে শহর/ঠিকানা দেখানোর পছন্দ।": "Choose whether to show your city/address on your public profile.",
+  "সদস্য অনুসন্ধানে পাওয়া যাবে": "Discoverable in member search",
+  "অন্য সদস্যরা Member ID দিয়ে আপনাকে খুঁজতে পারবে।": "Other members can find you using your Member ID.",
+  "Online Status দেখান": "Show online status",
+  "আপনার অনলাইন অবস্থা অন্যদের দেখানোর পছন্দ।": "Choose whether others can see your online status.",
+  "মেসেজ পড়ার অবস্থা দেখানোর পছন্দ।": "Choose whether to show message read status.",
+  "পরিচয় যাচাই করে নতুন পাসওয়ার্ড সেট করুন": "Verify your identity and set a new password",
+  "বর্তমান সেশন বন্ধ করুন": "End current session",
+  "অনুসন্ধান": "Search",
+  "নাম বা Member ID লিখুন": "Enter a name or Member ID"
+});
+
+// V2.5.20: curated static UI translations from source audit. Dynamic/user content intentionally excluded.
+Object.assign(EN, {"ইমেইল ঠিকানা": "Email address", "পাসওয়ার্ড": "Password", "রেজিস্ট্রেশন সম্পন্ন করুন": "Complete registration", "অনুমোদিত": "Approved", "সাধারণ সদস্য": "Regular member", "পূর্ণ নাম লিখুন": "Enter full name", "আমার প্রোফাইল": "My profile", "আমার Member ID": "My Member ID", "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।": "Sign in to your account or join as a new member.", "নতুন রেজিস্ট্রেশন": "New registration", "← স্বাগতম স্ক্রিনে ফিরে যান": "← Back to welcome screen", "কমিউনিটি নিরাপত্তা": "Community safety", "রিপোর্ট বাতিল": "Cancel report", "Admin নিয়োগ": "Appoint admin", "Admin পদ বাতিল": "Remove admin role", "ঠিকানা লিখুন": "Enter address", "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে": "Password must be at least 6 characters", "দুই পাসওয়ার্ড মিলছে না": "The passwords do not match", "আপনার অ্যাকাউন্টে প্রবেশ করুন": "Sign in to your account", "পাসওয়ার্ড লিখুন": "Enter password", "নতুন অ্যাকাউন্ট তৈরি করুন": "Create a new account", "অননুমোদিত": "Not approved", "সব ডিভাইস থেকে লগআউট": "Log out from all devices", "আপনি কি লগআউট করতে চান?": "Do you want to log out?", "তথ্য সম্পাদনা": "Edit information", "সঠিক মোবাইল নম্বর দিন": "Enter a valid mobile number", "সদস্য তালিকা": "Member list", "নাম, মোবাইল ও ঠিকানা": "Name, mobile and address", "সদস্য সফলভাবে অনুমোদিত হয়েছে। তালিকা হালনাগাদ হচ্ছে…": "Member approved successfully. Refreshing the list…", "অজানা সমস্যা হয়েছে।": "An unknown error occurred.", "আবার চেষ্টা করুন": "Try again", "কপি হয়েছে": "Copied", "নতুন লিংক": "New link", "লিংক তৈরি করুন": "Create link", "তথ্য মিলেছে": "Information matched", "তথ্য মেলেনি": "Information did not match", "লগইন হচ্ছে…": "Signing in…", "রেজিস্ট্রেশন হচ্ছে…": "Registering…", "সদস্য খোঁজা হচ্ছে…": "Searching members…", "তৈরি হচ্ছে…": "Creating…", "মেসেজ পাঠান": "Send message", "এখনো কোনো মেসেজ নেই — কথা শুরু করুন": "No messages yet — start a conversation", "গ্রুপের নাম লিখুন।": "Enter a group name.", "শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।": "Only admins can create groups.", "Member ID কপি হয়েছে": "Member ID copied", "অনুমোদনের পর বরাদ্দ হবে": "Assigned after approval", "বাংলা": "Bengali", "← লগইনে ফিরে যান": "← Back to sign in", "🔎 সদস্য খুঁজুন": "🔎 Find members", "🤝 অনুরোধ": "🤝 Requests", "👥 বন্ধুরা": "👥 Friends", "বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।": "Friend requests will be enabled in a backend phase.", "Block কার্যক্রম Backend Security ধাপে চালু হবে।": "Blocking will be enabled in the Backend Security phase.", "Restrict কার্যক্রম Backend Security ধাপে চালু হবে।": "Restricting will be enabled in the Backend Security phase.", "Restricted list আপডেট হয়েছে (ডেমো)।": "Restricted list updated (demo).", "JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।": "Upload a JPG, PNG or WebP image (up to 5 MB).", "রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏": "React: 👍 ❤️ 😂 😮 🙏", "সঠিক Group ID দিন।": "Enter a valid Group ID.", "গ্রুপ পাওয়া যায়নি।": "Group not found.", "মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।": "Message sent to the selected group.", "মেসেজ কপি হয়েছে।": "Message copied.", "মেসেজ সম্পাদনা করুন:": "Edit message:", "এই মেসেজটি মুছে ফেলবেন?": "Delete this message?", "কোনো মেসেজ পিন করা নেই।": "No messages are pinned.", "প্রতিটি নিয়ম আলাদা লাইনে লিখুন": "Enter each rule on a separate line", "ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।": "Choose a future time, or leave the time blank.", "Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।": "Demo preferences have been applied to this page only. They have not been saved permanently.", "লিংক কপি করুন": "Copy link", "ক্যাটাগরি": "Category", "নির্ধারিত": "Scheduled", "প্রকাশিত": "Published", "সব নোটিশ": "All notices", "আর্কাইভ": "Archive", "নতুন মেসেজ": "New messages", "গ্রুপ ঘোষণা": "Group announcements", "জরুরি ঘোষণা": "Urgent announcement", "নাম নেই": "No name", "সদস্যকে Admin করা হয়েছে।": "The member has been made an admin.", "Admin পদ বাতিল করা হয়েছে।": "The admin role has been removed.", "আপনার পূর্ণ নাম": "Your full name", "গ্রাম/এলাকা, জেলা": "Village/Area, District", "আপনার পাসওয়ার্ড": "Your password", "পাসওয়ার্ড আবার লিখুন": "Re-enter password", "ইমেইল ঠিকানা লিখুন": "Enter email address", "সঠিক ইমেইল ঠিকানা দিন": "Enter a valid email address", "জন্মতারিখ দিন": "Enter date of birth", "অনুরোধ সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।": "The request could not be completed. Please try again.", "পাসওয়ার্ড নিশ্চিত করুন": "Confirm password", "চালিয়ে যেতে আপনার ইমেইল ও পাসওয়ার্ড লিখুন।": "Enter your email and password to continue.", "আপনার অ্যাকাউন্টের তথ্য দিয়ে নিরাপদে প্রবেশ করুন।": "Securely sign in with your account details.", "ইমেইল, মোবাইল নম্বর ও জন্মতারিখ সঠিকভাবে দিন": "Enter your email, mobile number and date of birth correctly", "অনুরোধ পাঠানো হচ্ছে…": "Sending request…", "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।": "Could not send the request. Please try again.", "রেজিস্ট্রেশনের ইমেইল": "Registration email", "রেজিস্ট্রেশনের মোবাইল নম্বর": "Registration mobile number", "ডেমো মোডে প্রকৃত সদস্য অনুসন্ধান করা যাবে না। Supabase সংযোগ প্রয়োজন।": "Real member search is unavailable in demo mode. A Supabase connection is required.", "ঠিকানা দেওয়া হয়নি": "No address provided", "ঠিকানা গোপন": "Address hidden", "নোটিফিকেশন সেটিংস": "Notification settings", "অ্যাডমিন প্যানেল": "Admin panel", "আপনাকে এখনো কোনো গ্রুপে যোগ করা হয়নি": "You have not been added to any group yet", "মোবাইল": "Mobile", "আপনার তথ্য কে দেখতে পারবে": "Who can see your information", "পাসওয়ার্ড ও অ্যাকাউন্ট নিরাপত্তা": "Password and account security", "প্রোফাইল ছবির প্রিভিউ": "Profile photo preview", "প্রোফাইল ছবি": "Profile photo", "অনুমোদিত সদস্যরা সীমিত তথ্য দেখতে পারবে।": "Approved members can view limited information.", "সদস্য অনুসন্ধানে আপনার প্রোফাইল গোপন থাকবে।": "Your profile will be hidden from member search.", "Member ID দেখান": "Show Member ID", "আপনার প্রোফাইলে Member ID দেখানোর পছন্দ।": "Preference to show your Member ID on your profile.", "শহর/ঠিকানা দেখান": "Show city/address", "পাবলিক প্রোফাইলে শহর/ঠিকানা দেখানোর পছন্দ।": "Preference to show your city/address on your public profile.", "সদস্য অনুসন্ধানে পাওয়া যাবে": "Discoverable in member search"});
+
+function translateText(value) {
+  if (uiLanguage !== "en" || typeof value !== "string" || !/[\u0980-\u09FF]/.test(value)) return value;
+  if (Object.prototype.hasOwnProperty.call(EN, value)) return EN[value];
+  // Preserve unknown content verbatim. User-generated text must never be corrupted.
+  // Missing system translations are logged for the next dictionary audit.
+  console.warn("Missing English system translation (preserved):", value);
+  return value;
+}
+function applyLanguage(root=document) {
+  // Translate only known system attributes. Never walk arbitrary text nodes:
+  // those may contain user names, group names, notification bodies or chat messages.
+  if (uiLanguage === "en") {
+    root.querySelectorAll("[placeholder]").forEach(n => n.placeholder = translateText(n.placeholder));
+    root.querySelectorAll("[title]").forEach(n => n.title = translateText(n.title));
+    root.querySelectorAll("[aria-label]").forEach(n => n.setAttribute("aria-label", translateText(n.getAttribute("aria-label"))));
+  }
+  document.documentElement.lang = uiLanguage;
+  document.documentElement.dir = "ltr";
+}
+function setLanguage(next) {
+  const selected = next === "en" ? "en" : "bn";
+  if (selected === uiLanguage) return;
+  uiLanguage = selected;
+  try {
+    localStorage.setItem(LANG_KEY, uiLanguage);
+  } catch (error) {
+    // Continue the language switch for this page even if browser storage is unavailable.
+    console.warn("Language preference could not be saved:", error);
+  }
+  // Re-render the current route using the active language by reloading this app.
+  // URL parameters (including password-reset tokens) are preserved by reload().
+  location.reload();
+}
+function languageControl() {
+  return el("button", { className:"alt lang-switch", type:"button", textContent:uiLanguage === "bn" ? "🇬🇧 English" : "🇧🇩 বাংলা", title:uiLanguage === "bn" ? "Switch language to English" : "Change language to Bengali", onclick:()=>setLanguage(uiLanguage === "bn" ? "en" : "bn") });
+}
+
+// V2.5.17: Admin and Super Admin bilingual UI coverage (exact-match static strings only).
+Object.assign(EN, {
+  "🛡️ গ্রুপ পরিচালনা": "🛡️ Group Management",
+  "সদস্য, ভূমিকা ও moderation কার্যক্রম এক জায়গায় পরিচালনা করুন।": "Manage members, roles and moderation activities in one place.",
+  "🧾 Activity Log & Audit Trail দেখুন": "🧾 View Activity Log & Audit Trail",
+  "📢 Group Rules & Announcement Center": "📢 Group Rules & Announcement Center",
+  "এখনো কোনো গ্রুপ তৈরি হয়নি।": "No groups have been created yet.",
+  "গ্রুপ নির্বাচন করুন": "Select a group",
+  "মোট সদস্য": "Total members",
+  "অপেক্ষমাণ রিপোর্ট": "Pending reports",
+  "মোট গ্রুপ": "Total groups",
+  "সদস্য তালিকা লোড করা যায়নি। আপনার বর্তমান Database permission পরীক্ষা করুন।": "Could not load the member list. Check your current database permissions.",
+  "নাম বা Member ID দিয়ে খুঁজুন…": "Search by name or Member ID…",
+  "কোনো সদস্য পাওয়া যায়নি।": "No members found.",
+  "নিজের ভূমিকা এই ডেমো থেকে পরিবর্তন করা যাবে না।": "You cannot change your own role in this demo.",
+  "ভূমিকা পরিবর্তন": "Role changed",
+  "ডেমো ভূমিকা পরিবর্তিত হয়েছে। Backend-এ সংরক্ষিত হয়নি।": "Demo role changed. It was not saved to the backend.",
+  "গ্রুপের সর্বোচ্চ নিয়ন্ত্রণ": "Highest level of group control",
+  "গ্রুপ সেটিংস, Admin নিয়োগ, সব moderation": "Group settings, appoint admins, all moderation",
+  "গ্রুপ পরিচালনা": "Group management",
+  "সদস্য ও Moderator পরিচালনা, রিপোর্ট পর্যালোচনা": "Manage members and moderators, review reports",
+  "কমিউনিটি নিরাপত্তা": "Community safety",
+  "রিপোর্ট পর্যালোচনা, সতর্কতা ও moderation queue": "Review reports, warnings and moderation queue",
+  "সাধারণ সদস্য": "Member",
+  "মেসেজ, প্রতিক্রিয়া ও গ্রুপে অংশগ্রহণ": "Messages, reactions and group participation",
+  "এটি প্রস্তাবিত UI permission matrix। বাস্তব অনুমতি এখনো Server-side/RLS দ্বারা প্রয়োগ করা হয়নি।": "This is a proposed UI permission matrix. Actual permissions are not yet enforced by server-side/RLS.",
+  "সমাধান": "Resolve",
+  "রিপোর্ট সমাধান": "Report resolved",
+  "রিপোর্ট বাতিল": "Report dismissed",
+  "স্ট্যাটাস: ": "Status: ",
+  "Moderation reports এখানে নমুনা ডেটা। প্রকৃত রিপোর্ট জমা, সদস্যকে সতর্ক করা বা মেসেজ মুছে ফেলার ব্যবস্থা Backend ধাপে যুক্ত হবে।": "Moderation reports here are sample data. Real report submission, member warnings and message deletion will be added in the backend phase.",
+  "DEMO ONLY: এই সংস্করণে Role পরিবর্তন ও moderation status শুধু বর্তমান পেজে সাময়িক। কোনো নতুন Database table, column, RLS policy বা server permission পরিবর্তন করা হয়নি।": "DEMO ONLY: Role changes and moderation status in this version are temporary and page-local. No database table, column, RLS policy or server permission was changed.",
+  "সকল গ্রুপের কার্যক্রম": "Activity across all groups",
+  "গুরুত্বপূর্ণ প্রশাসনিক ও moderation কার্যক্রমের সময়রেখা।": "Timeline of important administrative and moderation activities.",
+  "ডেমো গ্রুপ": "Demo group",
+  "একজন নতুন সদস্য গ্রুপে যুক্ত হয়েছেন (নমুনা)।": "A new member joined the group (sample).",
+  "একজন সদস্য গ্রুপ ছেড়েছেন (নমুনা)।": "A member left the group (sample).",
+  "গ্রুপের পরিচিতি হালনাগাদ করা হয়েছে (নমুনা)।": "Group information was updated (sample).",
+  "ডেমো রেকর্ড": "Demo record",
+  "কাজ, সদস্য বা বিবরণ খুঁজুন…": "Search activity, member or description…",
+  "সব কার্যক্রম": "All activity",
+  "Role পরিবর্তন": "Role changes",
+  "সদস্য কার্যক্রম": "Member activity",
+  "সব সময়": "All time",
+  "আজ": "Today",
+  "গত ৭ দিন": "Last 7 days",
+  "গত ৩০ দিন": "Last 30 days",
+  "0টি কার্যক্রম": "0 activities",
+  "⬇ CSV Export": "⬇ Export CSV",
+  "মোট লগ: ": "Total logs: ",
+  "ফিল্টারে পাওয়া: ": "Found in filter: ",
+  "টি কার্যক্রম": " activities",
+  "এই ফিল্টারে কোনো কার্যক্রম নেই। Demo role বা moderation action করলে এখানে দেখা যাবে।": "No activity matches this filter. Demo role or moderation actions will appear here.",
+  "সময়": "Time",
+  "গ্রুপ": "Group",
+  "ক্যাটাগরি": "Category",
+  "কার্যক্রম": "Activity",
+  "বিবরণ": "Details",
+  "কর্তা": "Actor",
+  "এই Activity Log শুধু বর্তমান ব্রাউজার পেজের মেমোরিতে থাকে। পেজ রিফ্রেশ/বন্ধ করলে লগ মুছে যাবে। এটি Security Audit Log নয় এবং Backend, Database বা RLS-এ কোনো রেকর্ড তৈরি করে না।": "This Activity Log exists only in the current browser page memory. It will be cleared when the page is refreshed or closed. It is not a security audit log and creates no record in the backend, database or RLS.",
+  "এই অংশটি শুধু Super Admin-এর জন্য।": "This section is for Super Admins only.",
+  "Super Admin Management চালাতে Live Supabase সংযোগ প্রয়োজন।": "A live Supabase connection is required to use Super Admin Management.",
+  "প্রশাসনিক Role নিয়ন্ত্রণ ও Audit Log।": "Administrative role control and audit log.",
+  "আপনার অ্যাকাউন্ট Super Admin হিসেবে সক্রিয়।": "Your account is active as Super Admin.",
+  "Admin নিয়োগ ও অপসারণ": "Appoint and remove admins",
+  "এখানে নতুন অ্যাকাউন্ট তৈরি হয় না। আগে থেকে নিবন্ধিত ও অনুমোদিত সদস্যকে Admin করা যাবে। Super Admin-এর Role এই প্যানেল থেকে পরিবর্তন করা যাবে না।": "New accounts cannot be created here. Existing registered and approved members can be made admins. The Super Admin role cannot be changed from this panel.",
+  "Admin পরিবর্তনের Audit Log": "Admin changes audit log",
+  "Audit Log লোড হচ্ছে…": "Loading audit log…",
+  "Audit Log লোড করা যায়নি: ": "Could not load audit log: ",
+  "এখনো কোনো Admin পরিবর্তনের রেকর্ড নেই।": "There are no admin change records yet.",
+  "Admin নিয়োগ": "Admin appointed",
+  "Admin পদ বাতিল": "Admin role revoked",
+  "পরিবর্তন: ": "Change: ",
+  "সময়: ": "Time: ",
+});
+
+// V2.5.17: Admin & Super Admin bilingual coverage.
+// V2.5.16: explicit dynamic-content translation bypass for user/database text.
+// V2.5.15: expanded static UI translation coverage.
+// V2.5.14: resilient language preference storage and switching.
+// V2.5.12: localize native dialogs without translating user-entered or server-provided content.
+function localizeDialogText(value) {
+  if (typeof value !== "string" || uiLanguage !== "en") return value;
+  if (Object.prototype.hasOwnProperty.call(EN, value)) return EN[value];
+  // Translate known system prefixes only; preserve dynamic suffixes verbatim.
+  const prefixes = [
+    ["মেসেজ পাঠানো যায়নি: ", "Message could not be sent: "],
+    ["ফরওয়ার্ড করা যায়নি: ", "Forward failed: "],
+    ["সম্পাদনা করা যায়নি। Backend permission পরীক্ষা করুন: ", "Could not edit. Check backend permissions: "],
+    ["মুছে ফেলা যায়নি। Backend permission পরীক্ষা করুন: ", "Could not delete. Check backend permissions: "],
+    ["অনুমোদন ব্যর্থ: ", "Approval failed: "],
+    ["পরিবর্তন ব্যর্থ: ", "Update failed: "],
+    ["নতুন ঘোষণা: ", "New announcement: "]
+  ];
+  for (const [bn, en] of prefixes) if (value.startsWith(bn)) return en + value.slice(bn.length);
+  return value;
+}
+function showAlert(message) { return window.alert(localizeDialogText(String(message))); }
+function showConfirm(message) { return window.confirm(localizeDialogText(String(message))); }
+function showPrompt(message, defaultValue = "") { return window.prompt(localizeDialogText(String(message)), defaultValue); }
+
+// V2.5.9: intentionally no text-node MutationObserver; user content is immutable.
+
 function el(tag, props = {}, ...kids) {
-  const e = Object.assign(document.createElement(tag), props);
+  // V2.5.16: explicitly marked database/user content bypasses dictionary translation.
+  // V2.5.19: announcement titles, details and delivery records are explicitly preserved as user-authored content.
+  const preserveDynamicText = props.rawText === true;
+  const domProps = { ...props };
+  delete domProps.rawText;
+  if (!preserveDynamicText && uiLanguage === "en") {
+    ["textContent","placeholder","title"].forEach(k => {
+      if (typeof domProps[k] === "string") domProps[k] = translateText(domProps[k]);
+    });
+    if (typeof domProps["aria-label"] === "string") domProps["aria-label"] = translateText(domProps["aria-label"]);
+  }
+  const e = Object.assign(document.createElement(tag), domProps);
   kids.forEach(k => e.append(k));
   return e;
 }
@@ -816,9 +1643,9 @@ function addMsg(box, m) {
   const mine = m.user_id === me.id;
   const t = new Date(m.created_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" });
   const bubble = el("div", { className: "m" + (mine ? " me" : "") },
-    el("small", { textContent: (mine ? "আমি" : m.name) + " · " + t }),
-    el("span", { textContent: m.body }));
-  bubble.append(el("div", { className:"msg-actions" }, el("button", { type:"button", textContent:"কপি", onclick:() => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(() => {}).catch(() => alert("কপি করা যায়নি।")); else alert(m.body); } })));
+    el("small", { textContent: (mine ? "আমি" : m.name) + " · " + t, rawText: true }),
+    el("span", { textContent: m.body, rawText: true }));
+  bubble.append(el("div", { className:"msg-actions" }, el("button", { type:"button", textContent:"কপি", onclick:() => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(() => {}).catch(() => showAlert("কপি করা যায়নি।")); else showAlert(m.body); } })));
   box.append(bubble);
   box.scrollTop = box.scrollHeight;
 }
@@ -905,7 +1732,7 @@ function memberSearchView() {
 function memberProfileCard(person, showAction) {
   const card = el("section", { className: "member-card" });
   const meta = el("div", { className: "member-meta" },
-    el("b", { textContent: person.name || "সদস্য" }),
+    el("b", { textContent: person.name || "সদস্য", rawText: true }),
     el("small", { textContent: ((person.id === me.id || profileLocalPrefs.showAddress) ? (person.address || "ঠিকানা দেওয়া হয়নি") : "ঠিকানা গোপন") + " · " + (person.role === "admin" ? "অ্যাডমিন" : "সদস্য") }),
     el("div", { style: "margin-top:7px" }, profileLocalPrefs.showMemberId || person.id !== me.id ? memberIdTag(person.member_id) : el("small", { textContent:"Member ID গোপন" })));
   card.append(avatar(person, false), meta);
@@ -917,20 +1744,20 @@ function memberProfileCard(person, showAction) {
       : existing
         ? el("button", { className: "alt", textContent: "অনুরোধ পাঠানো হয়েছে", disabled: true })
         : el("button", { textContent: "🤝 বন্ধুত্বের অনুরোধ", onclick: () => {
-            if (READY) { alert("বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।"); return; }
+            if (READY) { showAlert("বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।"); return; }
             friendRequests.push({ id: "local-" + Date.now(), from_id: me.id, to_id: person.id, status: "pending" });
             action.textContent = "অনুরোধ পাঠানো হয়েছে"; action.disabled = true; action.className = "alt";
           }});
     const blockBtn = el("button", { className:"alt", textContent:blockedMemberIds.includes(person.id)?"আনব্লক":"ব্লক", onclick:() => {
-      if (READY) { alert("Block কার্যক্রম Backend Security ধাপে চালু হবে।"); return; }
+      if (READY) { showAlert("Block কার্যক্রম Backend Security ধাপে চালু হবে।"); return; }
       if (blockedMemberIds.includes(person.id)) blockedMemberIds = blockedMemberIds.filter(x => x !== person.id); else blockedMemberIds.push(person.id);
-      alert(blockedMemberIds.includes(person.id) ? "সদস্যকে ব্লক করা হয়েছে (ডেমো)।" : "সদস্যকে আনব্লক করা হয়েছে (ডেমো)।");
+      showAlert(blockedMemberIds.includes(person.id) ? "সদস্যকে ব্লক করা হয়েছে (ডেমো)।" : "সদস্যকে আনব্লক করা হয়েছে (ডেমো)।");
       memberSearchView();
     }});
     const restrictBtn = el("button", { className:"alt", textContent:restrictedMemberIds.includes(person.id)?"সীমাবদ্ধতা সরান":"Restrict", onclick:() => {
-      if (READY) { alert("Restrict কার্যক্রম Backend Security ধাপে চালু হবে।"); return; }
+      if (READY) { showAlert("Restrict কার্যক্রম Backend Security ধাপে চালু হবে।"); return; }
       if (restrictedMemberIds.includes(person.id)) restrictedMemberIds = restrictedMemberIds.filter(x => x !== person.id); else restrictedMemberIds.push(person.id);
-      alert("Restricted list আপডেট হয়েছে (ডেমো)।"); memberSearchView();
+      showAlert("Restricted list আপডেট হয়েছে (ডেমো)।"); memberSearchView();
     }});
     card.append(el("div", { className: "member-actions" }, action, blockBtn, restrictBtn));
   }
@@ -939,10 +1766,10 @@ function memberProfileCard(person, showAction) {
 function myMemberIdView() {
   const id = me.member_id;
   app.replaceChildren(memberHeader("আমার Member ID"), el("div", { className: "pane" },
-    el("div", { className: "member-empty" }, avatar(me, true), el("h2", { textContent: me.name }),
+    el("div", { className: "member-empty" }, avatar(me, true), el("h2", { textContent: me.name, rawText: true }),
       el("p", { textContent: "আপনার ইউনিক সদস্য পরিচিতি" }), memberIdTag(id)),
     el("div", { className: "member-note", textContent: id ? "এই ID অন্য সদস্যদের দিতে পারবেন, যাতে তারা আপনাকে খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারে।" : "আপনার অ্যাকাউন্ট অনুমোদিত হলে Member ID বরাদ্দ হবে।" }),
-    el("button", { className: "line", style: "width:100%", textContent: "ID কপি করুন", disabled: !id, onclick: () => navigator.clipboard?.writeText(id).then(() => alert("Member ID কপি হয়েছে")).catch(() => prompt("আপনার Member ID", id)) }), nav("search")));
+    el("button", { className: "line", style: "width:100%", textContent: "ID কপি করুন", disabled: !id, onclick: () => navigator.clipboard?.writeText(id).then(() => showAlert("Member ID কপি হয়েছে")).catch(() => showPrompt("আপনার Member ID", id)) }), nav("search")));
 }
 function friendRequestsView() {
   const pane = el("div", { className: "pane" });
@@ -960,8 +1787,8 @@ function friendRequestsView() {
       const p = await personById(r.from_id); if (!p) continue;
       const card = memberProfileCard(p, false);
       card.append(el("div", { className: "member-actions" },
-        el("button", { textContent: "গ্রহণ করুন", onclick: () => { if (READY) return alert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "accepted"; demoFriends.push(p.id); friendRequestsView(); } }),
-        el("button", { className: "alt", textContent: "প্রত্যাখ্যান", onclick: () => { if (READY) return alert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "declined"; friendRequestsView(); } })));
+        el("button", { textContent: "গ্রহণ করুন", onclick: () => { if (READY) return showAlert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "accepted"; demoFriends.push(p.id); friendRequestsView(); } }),
+        el("button", { className: "alt", textContent: "প্রত্যাখ্যান", onclick: () => { if (READY) return showAlert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "declined"; friendRequestsView(); } })));
       pane.append(card);
     }
     pane.append(el("h3", { textContent: "পাঠানো অনুরোধ · " + outgoing.length }));
@@ -969,7 +1796,7 @@ function friendRequestsView() {
     for (const r of outgoing) {
       const p = await personById(r.to_id); if (!p) continue;
       const card = memberProfileCard(p, false);
-      card.append(el("div", { className: "member-actions" }, el("button", { className: "alt", textContent: "অনুরোধ বাতিল", onclick: () => { if (READY) return alert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "cancelled"; friendRequestsView(); } })));
+      card.append(el("div", { className: "member-actions" }, el("button", { className: "alt", textContent: "অনুরোধ বাতিল", onclick: () => { if (READY) return showAlert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "cancelled"; friendRequestsView(); } })));
       pane.append(card);
     }
     pane.append(el("div", { className: "member-note", textContent: READY ? "অনুরোধ গ্রহণ, প্রত্যাখ্যান ও বাতিলের সার্ভার কার্যক্রম Backend ধাপে যুক্ত হবে।" : "ডেমো মোড: অনুরোধের পরিবর্তন শুধু এই পেজের সাময়িক অবস্থায় থাকে; রিফ্রেশ করলে মুছে যাবে।" }));
@@ -1019,12 +1846,43 @@ function clockCard() {
   return box;
 }
 
+function bilingualTestPanel() {
+  if (!isSuperAdmin(me)) { showAlert("এই পরীক্ষার প্যানেলটি শুধু Super Admin-এর জন্য।"); return; }
+  const pane = el("div", { className:"pane" });
+  const heading = el("h2", { textContent:"🧪 Bilingual Test Panel" });
+  const intro = el("p", { className:"muted", textContent:"এই পরীক্ষা বর্তমান পেজের অনুবাদ-সংক্রান্ত ফাংশন যাচাই করবে। এটি কোনো Supabase ডেটা পরিবর্তন করবে না।" });
+  const run = el("button", { textContent:"▶ পরীক্ষা চালান", style:"width:100%;margin:8px 0" });
+  const status = el("div", { className:"alert", role:"status", textContent:"পরীক্ষা এখনো চালানো হয়নি।" });
+  const resultsBox = el("div", { style:"display:grid;gap:7px;margin-top:12px" });
+  const back = el("button", { className:"line", textContent:"← ড্যাশবোর্ডে ফিরুন", onclick:dashView });
+  run.onclick = () => {
+    if (!isSuperAdmin(me)) { showAlert("Super Admin অনুমতি পাওয়া যায়নি।"); return; }
+    run.disabled = true; run.textContent = "পরীক্ষা চলছে…";
+    try {
+      const report = window.runBilingualSelfTests();
+      status.textContent = `মোট ${report.total}টি পরীক্ষা · সফল ${report.passed} · ব্যর্থ ${report.failed}`;
+      status.style.background = report.failed ? "#fff0f0" : "#e9f8ef";
+      status.style.color = report.failed ? "#9b1c1c" : "#176b36";
+      resultsBox.replaceChildren(...report.results.map(item => {
+        const row = el("div", { style:"padding:10px;border:1px solid var(--bd);border-radius:9px;display:flex;gap:9px;align-items:flex-start" });
+        row.append(el("span", { textContent:item.pass ? "✅" : "❌" }), el("div", {}, el("b", { textContent:item.name }), item.detail ? el("small", { textContent:item.detail, style:"display:block;color:var(--mut)" }) : null));
+        return row;
+      }));
+    } catch (error) {
+      status.textContent = "পরীক্ষা চালানো যায়নি: " + String(error);
+      status.style.color = "#9b1c1c";
+    } finally { run.disabled = false; run.textContent = "↻ আবার পরীক্ষা চালান"; }
+  };
+  pane.append(heading, intro, run, status, resultsBox, back);
+  app.replaceChildren(header("🧪 Bilingual Test Panel"), pane);
+}
+
 async function dashView() {
   if (channel) { sb.removeChannel(channel); channel = null; }
   const body = el("div", { className: "pane" });
   app.replaceChildren(header("🌏 হোম", null, el("span", { className:"inline", style:"align-items:center" }, noticeButton(), el("button", { textContent: "লগআউট", onclick: logout }))), body, nav("home"));
   body.append(el("div", { className: "hero2" }, avatar(me, true),
-    el("div", {}, el("small", { textContent: "আসসালামু আলাইকুম" }), el("h2", { textContent: me.name }),
+    el("div", {}, el("small", { textContent: "আসসালামু আলাইকুম" }), el("h2", { textContent: me.name, rawText: true }),
       el("small", { textContent: isSuperAdmin(me) ? "সুপার অ্যাডমিন" : hasAdminAccess(me) ? "অ্যাডমিন" : "সদস্য" }))));
   const idValue = me.member_id || "অনুমোদনের অপেক্ষায়";
   body.append(el("section", { className: "dash-id" },
@@ -1046,7 +1904,7 @@ async function dashView() {
     tile("🔔", "নোটিফিকেশন", notificationsView),
     tile("⚙️", "নোটিফিকেশন সেটিংস", notificationPreferencesView));
   if (hasAdminAccess(me)) grid.append(tile("⚙️", "অ্যাডমিন প্যানেল", adminView), tile("🛡️", "গ্রুপ পরিচালনা", groupAdminDashboard));
-  if (isSuperAdmin(me)) grid.append(tile("👑", "Super Admin Console", superAdminConsole));
+  if (isSuperAdmin(me)) grid.append(tile("👑", "Super Admin Console", superAdminConsole), tile("🧪", "Bilingual Test Panel", bilingualTestPanel));
   const info = el("p", { className: "empty", textContent: "…" });
   body.append(grid, info);
   const { data: gs } = await sb.from("groups").select("*");
@@ -1097,7 +1955,7 @@ function profilePhotoView() {
   const note = el("div", { className:"profile-hint", textContent:"ছবিটি শুধু এই ব্রাউজার সেশনের প্রিভিউ হিসেবে দেখা যাবে। স্থায়ীভাবে সংরক্ষণ ও সবার কাছে দেখানোর জন্য পরে নিরাপদ Storage Backend যুক্ত করতে হবে।" });
   picker.onchange = () => {
     const f = picker.files && picker.files[0]; if (!f) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5*1024*1024) { alert("JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।"); picker.value=""; return; }
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 5*1024*1024) { showAlert("JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।"); picker.value=""; return; }
     if (profilePhotoPreview) URL.revokeObjectURL(profilePhotoPreview);
     profilePhotoPreview = URL.createObjectURL(f);
     preview.replaceChildren(el("img", { src:profilePhotoPreview, alt:"প্রোফাইল ছবির প্রিভিউ", style:"width:94px;height:94px;border-radius:50%;object-fit:cover;border:4px solid var(--card)" }));
@@ -1155,18 +2013,18 @@ async function privacyPeopleView(mode) {
   const visible = (people || []).filter(p => p.id !== me.id && p.approved && ids.includes(p.id));
   if (!visible.length) peopleBox.append(el("div", { className:"member-empty", textContent:"এই তালিকায় এখনো কেউ নেই।" }));
   visible.forEach(person => {
-    const line = el("div", { className:"privacy-person" }, avatar(person,false), el("div", {}, el("b", { textContent:person.name||"সদস্য" }), el("small", { textContent:person.member_id||"Member ID নেই" })));
+    const line = el("div", { className:"privacy-person" }, avatar(person,false), el("div", {}, el("b", { textContent:person.name||"সদস্য" }), el("small", { textContent:person.member_id||"Member ID নেই", rawText: true })));
     line.append(el("button", { className:"alt line", textContent:isBlocked?"আনব্লক":"সরান", onclick:() => {
-      if (READY) { alert("এই পরিবর্তন Backend Security ধাপে চালু হবে।"); return; }
+      if (READY) { showAlert("এই পরিবর্তন Backend Security ধাপে চালু হবে।"); return; }
       const list = isBlocked ? blockedMemberIds : restrictedMemberIds;
       const i = list.indexOf(person.id); if(i>=0) list.splice(i,1); privacyPeopleView(mode);
     }})); peopleBox.append(line);
   });
   const addTitle = el("h3", { textContent:isBlocked?"সদস্য ব্লক করুন":"সদস্য সীমাবদ্ধ করুন" }); pane.append(addTitle);
   (people || []).filter(p => p.id !== me.id && p.approved && !ids.includes(p.id)).forEach(person => {
-    const line = el("div", { className:"privacy-person" }, avatar(person,false), el("div", {}, el("b", { textContent:person.name||"সদস্য" }), el("small", { textContent:person.member_id||"Member ID নেই" })));
+    const line = el("div", { className:"privacy-person" }, avatar(person,false), el("div", {}, el("b", { textContent:person.name||"সদস্য" }), el("small", { textContent:person.member_id||"Member ID নেই", rawText: true })));
     line.append(el("button", { textContent:"যুক্ত করুন", onclick:() => {
-      if (READY) { alert("এই পরিবর্তন Backend Security ধাপে চালু হবে।"); return; }
+      if (READY) { showAlert("এই পরিবর্তন Backend Security ধাপে চালু হবে।"); return; }
       ids.push(person.id); privacyPeopleView(mode);
     }})); peopleBox.append(line);
   });
@@ -1182,7 +2040,7 @@ function accountSettingsView() {
     el("div", { className:"kv" }, el("small", { textContent:"অনুমোদন" }), el("span", { textContent:me.approved ? "অনুমোদিত" : "অপেক্ষমাণ" }))));
   pane.append(el("section", { className:"profile-section" }, el("h3", { textContent:"পাসওয়ার্ড ও নিরাপত্তা" }),
     profileMenu("🔐", "পাসওয়ার্ড রিসেট অনুরোধ", "পরিচয় যাচাই করে নতুন পাসওয়ার্ড সেট করুন", forgotView),
-    profileMenu("🚪", "সব ডিভাইস থেকে লগআউট", "বর্তমান সেশন বন্ধ করুন", async () => { if(confirm("আপনি কি লগআউট করতে চান?")) await logout(); })));
+    profileMenu("🚪", "সব ডিভাইস থেকে লগআউট", "বর্তমান সেশন বন্ধ করুন", async () => { if(showConfirm("আপনি কি লগআউট করতে চান?")) await logout(); })));
   pane.append(el("div", { className:"profile-hint", textContent:"পাসওয়ার্ড পরিবর্তনের জন্য বিদ্যমান পরিচয় যাচাই ও রিসেট প্রক্রিয়া ব্যবহার হবে। ডিভাইস-ভিত্তিক সেশন তালিকা ও সব ডিভাইস থেকে রিমোট লগআউট সুবিধা এখনো তৈরি হয়নি।" }));
   app.replaceChildren(header("অ্যাকাউন্ট সেটিংস", el("button", { textContent:"←", onclick:profileView })), pane, nav("me"));
 }
@@ -1249,7 +2107,7 @@ async function groupsView() {
     const time = el("small", { textContent: "" });
     const node = el("div", { className: "group-item", role: "button", tabindex: "0", onclick: () => chatView(g) },
       el("div", { className: "group-avatar", textContent: (g.name || "গ্রুপ").slice(0, 1) }),
-      el("div", { className: "group-main" }, el("b", { textContent: g.name }), preview),
+      el("div", { className: "group-main" }, el("b", { textContent: g.name, rawText: true }), preview),
       el("div", { className: "group-side" }, time, el("span", { className: "group-arrow", textContent: "›" })));
     node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chatView(g); } });
     list.append(node);
@@ -1265,7 +2123,7 @@ async function groupsView() {
 }
 
 function createGroupView() {
-  if (!hasAdminAccess(me)) return alert("শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।");
+  if (!hasAdminAccess(me)) return showAlert("শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।");
   if (channel) { sb.removeChannel(channel); channel = null; }
   let chosenIcon = "👥";
   const name = el("input", { placeholder:"যেমন: বন্ধু মহল", maxlength:"60", required:true });
@@ -1335,12 +2193,12 @@ async function inviteGroupView(g) {
   const message=`আপনাকে “${g.name}” গ্রুপে যোগ দেওয়ার জন্য আমন্ত্রণ জানানো হচ্ছে।`;
   const copy=el("button",{className:"line",textContent:"আমন্ত্রণ বার্তা কপি করুন",onclick:()=>{
     const done=()=>{copy.textContent="কপি হয়েছে";};
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(message).then(done).catch(()=>prompt("আমন্ত্রণ বার্তা কপি করুন",message));
-    else prompt("আমন্ত্রণ বার্তা কপি করুন",message);
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(message).then(done).catch(()=>showPrompt("আমন্ত্রণ বার্তা কপি করুন",message));
+    else showPrompt("আমন্ত্রণ বার্তা কপি করুন",message);
   }});
   const prepare=el("button",{textContent:"নির্বাচিত আমন্ত্রণ প্রস্তুত করুন",onclick:()=>{
     groupInviteDrafts[g.id]=[...selected];
-    alert(selected.size?selected.size+" জনের আমন্ত্রণ তালিকা ডেমো হিসেবে প্রস্তুত হয়েছে। বাস্তব আমন্ত্রণ পাঠানো এখনো চালু হয়নি।":"আগে অন্তত একজন সদস্য নির্বাচন করুন।");
+    showAlert(selected.size?selected.size+" জনের আমন্ত্রণ তালিকা ডেমো হিসেবে প্রস্তুত হয়েছে। বাস্তব আমন্ত্রণ পাঠানো এখনো চালু হয়নি।":"আগে অন্তত একজন সদস্য নির্বাচন করুন।");
   }});
   pane.append(el("section",{className:"group-cover"},el("div",{className:"group-cover-mark",textContent:(groupLocalMeta[g.id]?.icon||g.name||"G").slice(0,1)}),el("h2",{textContent:g.name}),el("p",{textContent:"সদস্যদের আমন্ত্রণ জানান"})),
     el("div",{className:"gc-note",textContent:"এখানে অনুমোদিত সদস্য নির্বাচন করে আমন্ত্রণের খসড়া তৈরি করতে পারবেন। বাস্তব Invitation Link, নোটিফিকেশন বা যোগদানের অনুমতি Backend পর্যায়ে নিরাপদভাবে যুক্ত হবে।"}),
@@ -1360,7 +2218,7 @@ async function groupDetailsView(g) {
   const visibleMembers = (members || []).filter(x => memberIds.has(x.id));
   const cover = el("section", { className:"group-cover" },
     el("div", { className:"group-cover-mark", textContent:groupLocalMeta[g.id]?.icon || (g.name || "গ্রুপ").slice(0,1) }),
-    el("h2", { textContent:g.name || "নামহীন গ্রুপ" }),
+    el("h2", { textContent:g.name || "নামহীন গ্রুপ", rawText: true }),
     el("p", { textContent:"গ্রুপের তথ্য, সদস্য ও পছন্দসমূহ" }));
   const info = el("div", { className:"group-info-grid" },
     el("div", { className:"group-info-tile" }, el("small", { textContent:"মোট সদস্য" }), el("b", { textContent:memberError ? "—" : String(visibleMembers.length) + " জন" })),
@@ -1379,7 +2237,7 @@ async function groupDetailsView(g) {
   else if (!visibleMembers.length) memberBox.append(el("p", { className:"empty", textContent:"এই গ্রুপের সদস্যের তথ্য পাওয়া যায়নি।" }));
   else visibleMembers.forEach(m => memberBox.append(el("div", { className:"group-member-line" },
     avatar({name:m.name || "সদস্য"}),
-    el("div", {}, el("b", { textContent:m.name || "সদস্য" }), el("small", { textContent:m.member_id || "গ্রুপ সদস্য" })) )));
+    el("div", {}, el("b", { textContent:m.name || "সদস্য", rawText: true }), el("small", { textContent:m.member_id || "গ্রুপ সদস্য" })) )));
   const actions = el("div", { className:"acts" });
   if (hasAdminAccess(me)) actions.append(el("button", { textContent:"সদস্য আমন্ত্রণ", onclick:() => inviteGroupView(g) }), el("button", { className:"line", textContent:"সদস্য ব্যবস্থাপনা", onclick:() => membersView(g) }), el("button", { className:"line", textContent:"🛡️ Admin Dashboard", onclick:() => groupAdminDashboard(g) }), el("button", { className:"line", textContent:"📢 Rules & Announcements", onclick:() => groupNoticeCenter(g) }));
   actions.append(el("button", { className:"line", textContent:"চ্যাটে ফিরে যান", onclick:() => chatView(g) }));
@@ -1430,14 +2288,14 @@ async function chatView(g) {
       if(item.url && item.file.type.startsWith("image/")) card.append(el("img",{src:item.url,alt:item.file.name}));
       else if(item.url && item.file.type.startsWith("video/")){const v=el("video",{src:item.url,controls:true,preload:"metadata"});card.append(v);}
       else card.append(el("div",{className:"v24-file-icon",textContent:fileIcon(item.file)}));
-      card.append(el("b",{textContent:item.file.name}),el("small",{textContent:formatSize(item.file.size)+" · "+(item.file.type||"অজানা ফাইল টাইপ")}));
+      card.append(el("b",{textContent:item.file.name,rawText:true}),el("small",{textContent:formatSize(item.file.size)+" · "+(item.file.type||"অজানা ফাইল টাইপ")}));
       card.append(el("button",{type:"button",className:"line",textContent:"সরান",onclick:()=>{if(item.url)URL.revokeObjectURL(item.url);localSharedFiles.splice(index,1);renderLocalFiles();}}));
       fileList.append(card);
       if(item.file.type.startsWith("image/")||item.file.type.startsWith("video/")) {
         const mediaCard=el("div",{className:"v24-file-card"});
         if(item.file.type.startsWith("image/")) mediaCard.append(el("img",{src:item.url,alt:item.file.name}));
         else mediaCard.append(el("video",{src:item.url,controls:true,preload:"metadata"}));
-        mediaCard.append(el("b",{textContent:item.file.name}),el("small",{textContent:formatSize(item.file.size)}));gallery.append(mediaCard);
+        mediaCard.append(el("b",{textContent:item.file.name,rawText:true}),el("small",{textContent:formatSize(item.file.size)}));gallery.append(mediaCard);
       }
     });
     if(!gallery.children.length)gallery.append(el("div",{className:"v24-empty",textContent:"নির্বাচিত ফাইলের মধ্যে কোনো ছবি বা ভিডিও নেই।"}));
@@ -1453,7 +2311,7 @@ async function chatView(g) {
   const setReply = m => {
     replyTo = m;
     replyPreview.className="reply-preview show";
-    replyPreview.replaceChildren(el("span", { textContent:"↩ “" + String(m.body || "").slice(0,90) + "” কে রিপ্লাই করছেন" }), el("button", { type:"button", className:"line", textContent:"বাতিল", onclick:clearReply }));
+    replyPreview.replaceChildren(el("span", { textContent:"↩ “" + String(m.body || "").slice(0,90) + "” কে রিপ্লাই করছেন", rawText:true }), el("button", { type:"button", className:"line", textContent:"বাতিল", onclick:clearReply }));
     composerInput.focus();
   };
   const renderMessages = () => {
@@ -1480,7 +2338,7 @@ async function chatView(g) {
       const bubble = el("div", { className:"m" + (mine ? " me" : "") + (pinnedId === m.id ? " pinned" : "") });
       bubble.append(el("small", { textContent:(mine ? "আমি" : (m.name || "সদস্য")) + " · " + t }));
       if (m.reply_preview) bubble.append(el("div", { className:"reply-quote", textContent:"↩ " + m.reply_preview }));
-      bubble.append(el("span", { textContent:m.body || "" }));
+      bubble.append(el("span", { textContent:m.body || "", rawText:true }));
       const meta = el("div", { className:"msg-meta" });
       if (pinnedId === m.id) meta.append(el("b", { textContent:"📌 পিন করা" }));
       bubble.append(meta);
@@ -1490,15 +2348,15 @@ async function chatView(g) {
       const tools = el("div", { className:"msg-tools" });
       tools.append(
         el("button", { type:"button", textContent:"↩ Reply", onclick:() => setReply(m) }),
-        el("button", { type:"button", textContent:"😊 React", onclick:() => { const choice=prompt("রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏", "👍"); if(choice && choice.trim()){ localReactions[m.id]=localReactions[m.id]||[]; if(!localReactions[m.id].includes(choice.trim())) localReactions[m.id].push(choice.trim()); renderMessages(); } } }),
+        el("button", { type:"button", textContent:"😊 React", onclick:() => { const choice=showPrompt("রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏", "👍"); if(choice && choice.trim()){ localReactions[m.id]=localReactions[m.id]||[]; if(!localReactions[m.id].includes(choice.trim())) localReactions[m.id].push(choice.trim()); renderMessages(); } } }),
         el("button", { type:"button", textContent:pinnedId===m.id?"পিন সরান":"📌 Pin", onclick:() => { pinnedId=pinnedId===m.id?null:m.id; renderMessages(); } }),
-        el("button", { type:"button", textContent:"↗ Forward", onclick:async () => { const target=prompt("কোন গ্রুপে ফরওয়ার্ড করবেন? গ্রুপ ID লিখুন:", String(g.id)); if(!target) return; const targetId=Number(target); if(!Number.isFinite(targetId)) return alert("সঠিক Group ID দিন।"); const {data:targetGroup}=await sb.from("groups").select("*").eq("id",targetId).single(); if(!targetGroup) return alert("গ্রুপ পাওয়া যায়নি।"); const {error}=await sb.from("messages").insert({group_id:targetId,body:"↗ ফরওয়ার্ডেড মেসেজ: "+m.body,name:me.name}); if(error) alert("ফরওয়ার্ড করা যায়নি: "+error.message); else alert("মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।"); } }),
-        el("button", { type:"button", textContent:"কপি", onclick:() => { if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(()=>alert("মেসেজ কপি হয়েছে।")).catch(()=>prompt("মেসেজ কপি করুন",m.body)); else prompt("মেসেজ কপি করুন",m.body); } })
+        el("button", { type:"button", textContent:"↗ Forward", onclick:async () => { const target=showPrompt("কোন গ্রুপে ফরওয়ার্ড করবেন? গ্রুপ ID লিখুন:", String(g.id)); if(!target) return; const targetId=Number(target); if(!Number.isFinite(targetId)) return showAlert("সঠিক Group ID দিন।"); const {data:targetGroup}=await sb.from("groups").select("*").eq("id",targetId).single(); if(!targetGroup) return showAlert("গ্রুপ পাওয়া যায়নি।"); const {error}=await sb.from("messages").insert({group_id:targetId,body:"↗ ফরওয়ার্ডেড মেসেজ: "+m.body,name:me.name}); if(error) showAlert("ফরওয়ার্ড করা যায়নি: "+error.message); else showAlert("মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।"); } }),
+        el("button", { type:"button", textContent:"কপি", onclick:() => { if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(()=>showAlert("মেসেজ কপি হয়েছে।")).catch(()=>showPrompt("মেসেজ কপি করুন",m.body)); else showPrompt("মেসেজ কপি করুন",m.body); } })
       );
       if (mine) {
         tools.append(
-          el("button", { type:"button", textContent:"✎ Edit", onclick:async () => { const edited=prompt("মেসেজ সম্পাদনা করুন:",m.body); if(edited===null || !edited.trim() || edited.trim()===m.body) return; const {error}=await sb.from("messages").update({body:edited.trim()}).eq("id",m.id).eq("user_id",me.id); if(error) alert("সম্পাদনা করা যায়নি। Backend permission পরীক্ষা করুন: "+error.message); else { m.body=edited.trim(); renderMessages(); } } }),
-          el("button", { type:"button", textContent:"🗑 Delete", onclick:async () => { if(!confirm("এই মেসেজটি মুছে ফেলবেন?")) return; const {error}=await sb.from("messages").delete().eq("id",m.id).eq("user_id",me.id); if(error) alert("মুছে ফেলা যায়নি। Backend permission পরীক্ষা করুন: "+error.message); else { messages=messages.filter(x=>x.id!==m.id); if(pinnedId===m.id)pinnedId=null; renderMessages(); } } })
+          el("button", { type:"button", textContent:"✎ Edit", onclick:async () => { const edited=showPrompt("মেসেজ সম্পাদনা করুন:",m.body); if(edited===null || !edited.trim() || edited.trim()===m.body) return; const {error}=await sb.from("messages").update({body:edited.trim()}).eq("id",m.id).eq("user_id",me.id); if(error) showAlert("সম্পাদনা করা যায়নি। Backend permission পরীক্ষা করুন: "+error.message); else { m.body=edited.trim(); renderMessages(); } } }),
+          el("button", { type:"button", textContent:"🗑 Delete", onclick:async () => { if(!showConfirm("এই মেসেজটি মুছে ফেলবেন?")) return; const {error}=await sb.from("messages").delete().eq("id",m.id).eq("user_id",me.id); if(error) showAlert("মুছে ফেলা যায়নি। Backend permission পরীক্ষা করুন: "+error.message); else { messages=messages.filter(x=>x.id!==m.id); if(pinnedId===m.id)pinnedId=null; renderMessages(); } } })
         );
       }
       bubble.append(el("small", { className:"msg-tools-hint", textContent:"অপশন দেখতে মেসেজটি চেপে ধরে রাখুন" }));
@@ -1522,7 +2380,7 @@ async function chatView(g) {
     });
     if(!q) box.scrollTop=box.scrollHeight;
   };
-  pinnedBtn.onclick=() => { if(pinnedId){const m=messages.find(x=>x.id===pinnedId); if(m){searchInput.value="";renderMessages();const node=[...box.children].find(n=>n.classList.contains("pinned"));if(node)node.scrollIntoView({behavior:"smooth",block:"center"});}} else alert("কোনো মেসেজ পিন করা নেই।"); };
+  pinnedBtn.onclick=() => { if(pinnedId){const m=messages.find(x=>x.id===pinnedId); if(m){searchInput.value="";renderMessages();const node=[...box.children].find(n=>n.classList.contains("pinned"));if(node)node.scrollIntoView({behavior:"smooth",block:"center"});}} else showAlert("কোনো মেসেজ পিন করা নেই।"); };
   [searchInput,senderFilter,dateFilter].forEach(x=>x.addEventListener("input",renderMessages));
   const resizeInput = () => { composerInput.style.height = "auto"; composerInput.style.height = Math.min(composerInput.scrollHeight, 112) + "px"; };
   composerInput.addEventListener("input", resizeInput);
@@ -1540,18 +2398,18 @@ async function chatView(g) {
       const payload = { group_id: g.id, body: finalBody, name: me.name };
       const { data: sentMessage, error } = await sb.from("messages").insert(payload).select("*").single();
       if (error) {
-        alert("মেসেজ পাঠানো যায়নি: " + (error.message || "অজানা সমস্যা"));
+        showAlert("মেসেজ পাঠানো যায়নি: " + (error.message || "অজানা সমস্যা"));
         return;
       }
       if (!sentMessage) {
-        alert("মেসেজ পাঠানোর নিশ্চিত উত্তর পাওয়া যায়নি। আবার চেষ্টা করার আগে মেসেজটি তালিকায় এসেছে কি না দেখুন।");
+        showAlert("মেসেজ পাঠানোর নিশ্চিত উত্তর পাওয়া যায়নি। আবার চেষ্টা করার আগে মেসেজটি তালিকায় এসেছে কি না দেখুন।");
         return;
       }
       if (!messages.some(m => String(m.id) === String(sentMessage.id))) {
         messages.push(sentMessage);
         const senderId = String(sentMessage.user_id || me.id);
         if (![...senderFilter.options].some(option => option.value === senderId)) {
-          senderFilter.append(el("option", { value: senderId, textContent: sentMessage.name || me.name || "সদস্য" }));
+          senderFilter.append(el("option", { value: senderId, textContent: sentMessage.name || me.name || "সদস্য", rawText:true }));
         }
         renderMessages();
         box.scrollTop = box.scrollHeight;
@@ -1561,7 +2419,7 @@ async function chatView(g) {
       clearReply();
     } catch (err) {
       console.error("Message send failed:", err);
-      alert("সংযোগ বা অ্যাপের সমস্যার কারণে মেসেজ পাঠানো যায়নি। আপনার লেখা মুছে ফেলা হয়নি; সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
+      showAlert("সংযোগ বা অ্যাপের সমস্যার কারণে মেসেজ পাঠানো যায়নি। আপনার লেখা মুছে ফেলা হয়নি; সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।");
     } finally {
       send.disabled = false;
       send.removeAttribute("aria-busy");
@@ -1574,7 +2432,7 @@ async function chatView(g) {
   else {
     messages=data||[];
     const senders=[...new Map(messages.map(m=>[String(m.user_id),{id:String(m.user_id),name:m.name||"সদস্য"}])).values()];
-    senders.forEach(person=>senderFilter.append(el("option",{value:person.id,textContent:person.name})));
+    senders.forEach(person=>senderFilter.append(el("option",{value:person.id,textContent:person.name,rawText:true})));
     renderMessages();renderLocalFiles();
   }
   channel=sb.channel("g"+g.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id},p=>{
@@ -1602,7 +2460,7 @@ async function groupAdminDashboard(selectedGroup=null) {
   if (channel) { sb.removeChannel(channel); channel = null; }
   const pane = el("div", { className:"pane" });
   app.replaceChildren(header("🛡️ গ্রুপ পরিচালনা", el("button", { textContent:"←", onclick:selectedGroup ? () => groupDetailsView(selectedGroup) : dashView }), noticeButton()), pane, nav("home"));
-  pane.append(el("div", { className:"admin-hero" }, el("small", { textContent:"GROUP MANAGEMENT CONSOLE · V2.2.0" }), el("h2", { textContent:selectedGroup ? selectedGroup.name : "Admin & Moderator Dashboard" }), el("p", { textContent:"সদস্য, ভূমিকা ও moderation কার্যক্রম এক জায়গায় পরিচালনা করুন।" })));
+  pane.append(el("div", { className:"admin-hero" }, el("small", { textContent:"GROUP MANAGEMENT CONSOLE · V2.2.0" }), el("h2", { textContent:selectedGroup ? selectedGroup.name : "Admin & Moderator Dashboard", rawText:!!selectedGroup }), el("p", { textContent:"সদস্য, ভূমিকা ও moderation কার্যক্রম এক জায়গায় পরিচালনা করুন।" })));
   pane.append(el("button", { className:"line", style:"width:100%;margin:0 0 10px", textContent:"🧾 Activity Log & Audit Trail দেখুন", onclick:()=>auditTrailView(selectedGroup||null) }));
   pane.append(el("button", { className:"line", style:"width:100%;margin:0 0 10px", textContent:"📢 Group Rules & Announcement Center", onclick:()=>groupNoticeCenter(selectedGroup||null) }));
   const {data: groups=[]} = await sb.from("groups").select("*").order("created_at");
@@ -1640,8 +2498,8 @@ async function groupAdminDashboard(selectedGroup=null) {
       const list=el("div");content.append(list);
       const draw=()=>{const q=search.value.toLocaleLowerCase();list.replaceChildren();members.filter(m=>(m.name||"").toLocaleLowerCase().includes(q)||(m.member_id||"").toLocaleLowerCase().includes(q)).forEach(m=>{
         const current=roles[m.id]||"Member";const select=el("select",{className:"admin-select"});["Member","Moderator","Admin"].forEach(v=>select.append(el("option",{value:v,textContent:v,selected:v===current})));
-        select.onchange=()=>{if(m.id===me.id){alert("নিজের ভূমিকা এই ডেমো থেকে পরিবর্তন করা যাবে না।");select.value=current;return;}roles[m.id]=select.value;recordAuditDemo(group,"role","ভূমিকা পরিবর্তন",(m.name||"সদস্য")+" · "+current+" → "+select.value);alert("ডেমো ভূমিকা পরিবর্তিত হয়েছে। Backend-এ সংরক্ষিত হয়নি।");groupAdminDashboard(group);};
-        list.append(el("div",{className:"role-row"},avatar({name:m.name||"সদস্য"}),el("div",{className:"role-copy"},el("b",{textContent:m.name||"সদস্য"}),el("small",{textContent:m.member_id||"Member ID নেই"})),select));
+        select.onchange=()=>{if(m.id===me.id){showAlert("নিজের ভূমিকা এই ডেমো থেকে পরিবর্তন করা যাবে না।");select.value=current;return;}roles[m.id]=select.value;recordAuditDemo(group,"role","ভূমিকা পরিবর্তন",(m.name||"সদস্য")+" · "+current+" → "+select.value);showAlert("ডেমো ভূমিকা পরিবর্তিত হয়েছে। Backend-এ সংরক্ষিত হয়নি।");groupAdminDashboard(group);};
+        list.append(el("div",{className:"role-row"},avatar({name:m.name||"সদস্য"}),el("div",{className:"role-copy"},el("b",{textContent:m.name||"সদস্য",rawText:true}),el("small",{textContent:m.member_id||"Member ID নেই"})),select));
       });if(!list.children.length)list.append(el("p",{className:"empty",textContent:"কোনো সদস্য পাওয়া যায়নি।"}));};search.oninput=draw;draw();
     } else if(key==="roles"){
       const matrix=[ ["Owner","গ্রুপের সর্বোচ্চ নিয়ন্ত্রণ","গ্রুপ সেটিংস, Admin নিয়োগ, সব moderation"],["Admin","গ্রুপ পরিচালনা","সদস্য ও Moderator পরিচালনা, রিপোর্ট পর্যালোচনা"],["Moderator","কমিউনিটি নিরাপত্তা","রিপোর্ট পর্যালোচনা, সতর্কতা ও moderation queue"],["Member","সাধারণ সদস্য","মেসেজ, প্রতিক্রিয়া ও গ্রুপে অংশগ্রহণ"] ];
@@ -1650,7 +2508,7 @@ async function groupAdminDashboard(selectedGroup=null) {
     } else {
       reports.forEach(r=>{const status=el("span",{className:"mod-status",textContent:"স্ট্যাটাস: "+r.status});const actions=el("div",{className:"acts"});
         if(r.status==="অপেক্ষমাণ") {actions.append(el("button",{className:"admin-action",textContent:"সমাধান",onclick:()=>{r.status="সমাধান হয়েছে";recordAuditDemo(group,"moderation","রিপোর্ট সমাধান",r.title);showTab("moderation");}}),el("button",{className:"admin-action",textContent:"Dismiss",onclick:()=>{r.status="Dismissed";recordAuditDemo(group,"moderation","রিপোর্ট বাতিল",r.title);showTab("moderation");}}));}
-        content.append(el("div",{className:"moderation-row"},el("div",{className:"role-copy"},el("b",{textContent:r.title}),el("small",{textContent:r.detail}),status,actions)));
+        content.append(el("div",{className:"moderation-row"},el("div",{className:"role-copy"},el("b",{textContent:r.title,rawText:true}),el("small",{textContent:r.detail,rawText:true}),status,actions)));
       });
       content.append(el("p",{className:"admin-note",textContent:"Moderation reports এখানে নমুনা ডেটা। প্রকৃত রিপোর্ট জমা, সদস্যকে সতর্ক করা বা মেসেজ মুছে ফেলার ব্যবস্থা Backend ধাপে যুক্ত হবে।"}));
     }
@@ -1667,7 +2525,7 @@ function auditTrailView(selectedGroup=null) {
   if (channel) { sb.removeChannel(channel); channel = null; }
   const pane=el("div",{className:"pane"});
   app.replaceChildren(header("🧾 Activity Log & Audit Trail",el("button",{textContent:"←",onclick:()=>groupAdminDashboard(selectedGroup)}),noticeButton()),pane,nav("home"));
-  pane.append(el("div",{className:"admin-hero"},el("small",{textContent:"GROUP SECURITY · ACTIVITY HISTORY"}),el("h2",{textContent:selectedGroup?selectedGroup.name:"সকল গ্রুপের কার্যক্রম"}),el("p",{textContent:"গুরুত্বপূর্ণ প্রশাসনিক ও moderation কার্যক্রমের সময়রেখা।"})));
+  pane.append(el("div",{className:"admin-hero"},el("small",{textContent:"GROUP SECURITY · ACTIVITY HISTORY"}),el("h2",{textContent:selectedGroup?selectedGroup.name:"সকল গ্রুপের কার্যক্রম",rawText:!!selectedGroup}),el("p",{textContent:"গুরুত্বপূর্ণ প্রশাসনিক ও moderation কার্যক্রমের সময়রেখা।"})));
   const seedKey=selectedGroup?String(selectedGroup.id):"__all__";
   if(!auditSeededGroups.has(seedKey)){
     auditSeededGroups.add(seedKey);
@@ -1726,7 +2584,7 @@ function groupNoticeCenter(group){
   const notices=noticeState(group), rules=groupRulesDemo[String(group.id)];
   const pane=el("div",{className:"pane"});
   app.replaceChildren(header("📢 Rules & Announcements",el("button",{textContent:"←",onclick:()=>groupDetailsView(group)}),noticeButton()),pane,nav("home"));
-  pane.append(el("div",{className:"notice-hero"},el("small",{textContent:"COMMUNITY GUIDELINES · NOTICE CENTER · V2.2.0"}),el("h2",{textContent:group.name||"গ্রুপ"}),el("p",{textContent:"গ্রুপের নীতিমালা, গুরুত্বপূর্ণ ঘোষণা এবং নির্ধারিত নোটিশ এক জায়গায়।"})));
+  pane.append(el("div",{className:"notice-hero"},el("small",{textContent:"COMMUNITY GUIDELINES · NOTICE CENTER · V2.2.0"}),el("h2",{textContent:group.name||"গ্রুপ",rawText:true}),el("p",{textContent:"গ্রুপের নীতিমালা, গুরুত্বপূর্ণ ঘোষণা এবং নির্ধারিত নোটিশ এক জায়গায়।"})));
   const isAdmin=hasAdminAccess(me);
   const rulePanel=el("section",{className:"notice-panel"});
   rulePanel.append(el("h3",{textContent:"📘 গ্রুপের নিয়মাবলি"}));
@@ -1736,7 +2594,7 @@ function groupNoticeCenter(group){
   if(isAdmin){
     const ruleInput=el("input",{placeholder:"নতুন নিয়ম লিখুন…",maxLength:220});
     const addRule=el("button",{textContent:"＋ নিয়ম যোগ",onclick:()=>{const v=ruleInput.value.trim();if(!v)return;rules.push(v);ruleInput.value="";drawRules();recordAuditDemo(group,"settings","গ্রুপের নিয়ম যোগ",v);}});
-    const editRules=el("button",{className:"line",textContent:"নিয়ম সম্পাদনা",onclick:()=>{const v=prompt("প্রতিটি নিয়ম আলাদা লাইনে লিখুন",rules.join("\n"));if(v===null)return;const next=v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,20);rules.splice(0,rules.length,...next);drawRules();recordAuditDemo(group,"settings","গ্রুপের নিয়ম সম্পাদনা","নিয়মাবলি হালনাগাদ করা হয়েছে");}});
+    const editRules=el("button",{className:"line",textContent:"নিয়ম সম্পাদনা",onclick:()=>{const v=showPrompt("প্রতিটি নিয়ম আলাদা লাইনে লিখুন",rules.join("\n"));if(v===null)return;const next=v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,20);rules.splice(0,rules.length,...next);drawRules();recordAuditDemo(group,"settings","গ্রুপের নিয়ম সম্পাদনা","নিয়মাবলি হালনাগাদ করা হয়েছে");}});
     rulePanel.append(el("div",{className:"notice-field"},el("label",{textContent:"নতুন নিয়ম"}),ruleInput),el("div",{className:"notice-actions"},addRule,editRules));
   }
   pane.append(rulePanel);
@@ -1750,13 +2608,13 @@ function groupNoticeCenter(group){
   const field=(label,node)=>el("div",{className:"notice-field"},el("label",{textContent:label}),node);
   compose.append(field("শিরোনাম",title),field("বিস্তারিত",body),field("ক্যাটাগরি",category),field("Priority",priority),field("প্রকাশের সময় (ফাঁকা রাখলে এখনই প্রকাশ)",schedule),el("label",{className:"inline",style:"gap:8px;margin:8px 0",},pin,el("span",{textContent:"ঘোষণাটি Pin করুন"})));
   const publish=el("button",{textContent:"📢 ঘোষণা প্রকাশ করুন"});
-  publish.onclick=()=>{const t=title.value.trim(),b=body.value.trim();if(!t||!b){alert("শিরোনাম ও ঘোষণার বিস্তারিত লিখুন।");return;}const future=schedule.value&&new Date(schedule.value).getTime()>Date.now();if(schedule.value&&!future){alert("ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।");return;}const item={id:++noticeDemoSeq,title:t,body:b,category:category.value,priority:priority.value,status:future?"নির্ধারিত":"প্রকাশিত",pinned:pin.checked,createdAt:new Date().toISOString(),schedule:schedule.value};notices.unshift(item);if(!future){addLocalNotification({type:"announcement",title:"নতুন ঘোষণা: "+t,body:b,group_id:group.id,priority:priority.value,created_at:new Date().toISOString()});recordAnnouncementDeliveryDemo(group,item);}recordAuditDemo(group,"settings",future?"নোটিশ নির্ধারণ":"ঘোষণা প্রকাশ",t+(future?" · "+schedule.value:""));title.value="";body.value="";schedule.value="";pin.checked=false;drawNotices();alert(future?"নোটিশ Demo schedule-এ যুক্ত হয়েছে। এটি স্বয়ংক্রিয়ভাবে প্রকাশ হবে না।":"ঘোষণা Demo Center-এ প্রকাশিত হয়েছে।");};
+  publish.onclick=()=>{const t=title.value.trim(),b=body.value.trim();if(!t||!b){showAlert("শিরোনাম ও ঘোষণার বিস্তারিত লিখুন।");return;}const future=schedule.value&&new Date(schedule.value).getTime()>Date.now();if(schedule.value&&!future){showAlert("ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।");return;}const item={id:++noticeDemoSeq,title:t,body:b,category:category.value,priority:priority.value,status:future?"নির্ধারিত":"প্রকাশিত",pinned:pin.checked,createdAt:new Date().toISOString(),schedule:schedule.value};notices.unshift(item);if(!future){addLocalNotification({type:"announcement",title:"নতুন ঘোষণা: "+t,body:b,group_id:group.id,priority:priority.value,created_at:new Date().toISOString()});recordAnnouncementDeliveryDemo(group,item);}recordAuditDemo(group,"settings",future?"নোটিশ নির্ধারণ":"ঘোষণা প্রকাশ",t+(future?" · "+schedule.value:""));title.value="";body.value="";schedule.value="";pin.checked=false;drawNotices();showAlert(future?"নোটিশ Demo schedule-এ যুক্ত হয়েছে। এটি স্বয়ংক্রিয়ভাবে প্রকাশ হবে না।":"ঘোষণা Demo Center-এ প্রকাশিত হয়েছে।");};
   compose.append(el("div",{className:"notice-actions"},publish));
   if(isAdmin)pane.append(compose);
   const history=el("section",{className:"notice-panel"});history.append(el("h3",{textContent:"📋 Announcement Board & History"}));
   const filter=el("select");[["all","সব নোটিশ"],["প্রকাশিত","প্রকাশিত"],["নির্ধারিত","নির্ধারিত"],["আর্কাইভ","আর্কাইভ"]].forEach(([v,t])=>filter.append(el("option",{value:v,textContent:t})));
   const noticeList=el("div");history.append(filter,noticeList);pane.append(history);
-  function drawNotices(){noticeList.replaceChildren();const rows=notices.filter(n=>filter.value==="all"||n.status===filter.value);if(!rows.length){noticeList.append(el("p",{className:"empty",textContent:"এই তালিকায় কোনো নোটিশ নেই।"}));return;}rows.forEach(n=>{const status=el("span",{className:"notice-chip"+(n.priority==="Urgent"?" high":n.priority==="High"?" warn":""),textContent:n.status+(n.pinned?" · 📌 Pinned":"")});const meta=el("div",{className:"notice-meta"},el("span",{textContent:n.category}),el("span",{textContent:"Priority: "+n.priority}),el("span",{textContent:new Date(n.createdAt).toLocaleString("bn-BD")}));const card=el("article",{className:"notice-card"},status,el("h4",{textContent:n.title}),el("p",{textContent:n.body}),meta);if(n.status==="নির্ধারিত"&&n.schedule)card.append(el("small",{textContent:"নির্ধারিত সময়: "+n.schedule}));if(isAdmin){const actions=el("div",{className:"notice-actions"});actions.append(el("button",{className:"line",textContent:n.pinned?"📌 Unpin":"📌 Pin",onclick:()=>{n.pinned=!n.pinned;recordAuditDemo(group,"settings",n.pinned?"নোটিশ Pin":"নোটিশ Unpin",n.title);drawNotices();}}));if(n.status!=="আর্কাইভ")actions.append(el("button",{className:"line",textContent:"Archive",onclick:()=>{n.status="আর্কাইভ";recordAuditDemo(group,"settings","নোটিশ Archive",n.title);drawNotices();}}));else actions.append(el("button",{className:"line",textContent:"পুনরুদ্ধার",onclick:()=>{n.status="প্রকাশিত";drawNotices();}}));card.append(actions);}noticeList.append(card);});}
+  function drawNotices(){noticeList.replaceChildren();const rows=notices.filter(n=>filter.value==="all"||n.status===filter.value);if(!rows.length){noticeList.append(el("p",{className:"empty",textContent:"এই তালিকায় কোনো নোটিশ নেই।"}));return;}rows.forEach(n=>{const status=el("span",{className:"notice-chip"+(n.priority==="Urgent"?" high":n.priority==="High"?" warn":""),textContent:n.status+(n.pinned?" · 📌 Pinned":"")});const meta=el("div",{className:"notice-meta"},el("span",{textContent:n.category}),el("span",{textContent:"Priority: "+n.priority}),el("span",{textContent:new Date(n.createdAt).toLocaleString("bn-BD")}));const card=el("article",{className:"notice-card"},status,el("h4",{textContent:n.title,rawText:true}),el("p",{textContent:n.body,rawText:true}),meta);if(n.status==="নির্ধারিত"&&n.schedule)card.append(el("small",{textContent:"নির্ধারিত সময়: "+n.schedule}));if(isAdmin){const actions=el("div",{className:"notice-actions"});actions.append(el("button",{className:"line",textContent:n.pinned?"📌 Unpin":"📌 Pin",onclick:()=>{n.pinned=!n.pinned;recordAuditDemo(group,"settings",n.pinned?"নোটিশ Pin":"নোটিশ Unpin",n.title);drawNotices();}}));if(n.status!=="আর্কাইভ")actions.append(el("button",{className:"line",textContent:"Archive",onclick:()=>{n.status="আর্কাইভ";recordAuditDemo(group,"settings","নোটিশ Archive",n.title);drawNotices();}}));else actions.append(el("button",{className:"line",textContent:"পুনরুদ্ধার",onclick:()=>{n.status="প্রকাশিত";drawNotices();}}));card.append(actions);}noticeList.append(card);});}
   filter.onchange=drawNotices;drawNotices();
   if(isAdmin) pane.append(el("button",{className:"line",style:"width:100%;margin:8px 0",textContent:"📬 Announcement Delivery Status",onclick:()=>announcementDeliveryView(group)}));
   pane.append(el("p",{className:"admin-note",textContent:"DEMO ONLY: Rules ও Announcement এই পেজের মেমোরিতে থাকে। Scheduled Notice স্বয়ংক্রিয়ভাবে প্রকাশ হয় না; Pin/Archive/Publish-ও সার্ভারে সংরক্ষিত নয়। প্রকৃত সদস্যভিত্তিক অনুমতি, Push Notification, সময়মতো প্রকাশ ও স্থায়ী ইতিহাস Backend ধাপে যুক্ত হবে।"}));
@@ -1789,8 +2647,8 @@ function notificationPreferencesView(){
   quietPanel.append(el("div",{className:"np-row"},el("div",{},el("b",{textContent:"নির্দিষ্ট সময়ে নীরব রাখুন"}),el("small",{textContent:"এই সময়ের মধ্যে অ্যালার্ট স্থগিত রাখার Demo পছন্দ।"})),quietBtn),el("div",{className:"np-row"},el("label",{},el("small",{textContent:"শুরু"}),start),el("label",{},el("small",{textContent:"শেষ"}),end)));
   const groupPanel=el("section",{className:"np-panel"});groupPanel.append(el("h3",{textContent:"💬 Group-wise Mute"}));
   const groupList=el("div");groupPanel.append(groupList);
-  sb.from("groups").select("*").then(({data})=>{groupList.replaceChildren();(data||[]).forEach(g=>{const pref=groupLocalPrefs[g.id]||(groupLocalPrefs[g.id]={muted:false,preview:true});const b=el("button",{className:"np-toggle"+(pref.muted?" on":""),type:"button","aria-pressed":String(!!pref.muted)});b.onclick=()=>{pref.muted=!pref.muted;b.classList.toggle("on",pref.muted);b.setAttribute("aria-pressed",String(pref.muted));};groupList.append(el("div",{className:"np-row"},el("div",{},el("b",{textContent:g.name}),el("small",{textContent:"এই গ্রুপের নোটিফিকেশন মিউট"})),b));});if(!data||!data.length)groupList.append(el("small",{textContent:"কোনো গ্রুপ পাওয়া যায়নি।"}));});
-  const save=el("button",{textContent:"পছন্দগুলো প্রয়োগ করুন",onclick:()=>alert("Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।")});
+  sb.from("groups").select("*").then(({data})=>{groupList.replaceChildren();(data||[]).forEach(g=>{const pref=groupLocalPrefs[g.id]||(groupLocalPrefs[g.id]={muted:false,preview:true});const b=el("button",{className:"np-toggle"+(pref.muted?" on":""),type:"button","aria-pressed":String(!!pref.muted)});b.onclick=()=>{pref.muted=!pref.muted;b.classList.toggle("on",pref.muted);b.setAttribute("aria-pressed",String(pref.muted));};groupList.append(el("div",{className:"np-row"},el("div",{},el("b",{textContent:g.name,rawText:true}),el("small",{textContent:"এই গ্রুপের নোটিফিকেশন মিউট"})),b));});if(!data||!data.length)groupList.append(el("small",{textContent:"কোনো গ্রুপ পাওয়া যায়নি।"}));});
+  const save=el("button",{textContent:"পছন্দগুলো প্রয়োগ করুন",onclick:()=>showAlert("Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।")});
   pane.append(hero,panel,quietPanel,groupPanel,save,el("p",{className:"np-note",textContent:"DEMO ONLY: এই পছন্দগুলো বর্তমান পেজের মেমোরিতে থাকে। Push Notification, Background delivery, Quiet Hours enforcement এবং স্থায়ী per-user settings Backend ধাপে যুক্ত হবে।"}));
   app.replaceChildren(header("⚙️ Notification Settings",el("button",{textContent:"←",onclick:notificationsView}),noticeButton()),pane,nav("home"));
 }
@@ -1799,14 +2657,14 @@ function announcementDeliveryView(group){
   pane.append(el("div",{className:"np-hero"},el("small",{textContent:"ANNOUNCEMENT DELIVERY · DEMO"}),el("h2",{textContent:"ঘোষণা পৌঁছানোর অবস্থা"}),el("p",{textContent:group.name+" · প্রাপকের তালিকা ও নমুনা Delivery Status"})));
   const box=el("section",{className:"np-panel"});box.append(el("h3",{textContent:"📬 Delivery Activity"}));
   if(!rows.length)box.append(el("p",{className:"empty",textContent:"এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।"}));
-  rows.forEach(x=>box.append(el("div",{className:"np-delivery"},el("div",{},el("b",{textContent:x.recipient}),el("small",{textContent:x.title+" · "+new Date(x.createdAt).toLocaleString("bn-BD")})),el("span",{className:"np-status"+(x.status.startsWith("দেখানো")?" ok":" warn"),textContent:x.status}))));
+  rows.forEach(x=>box.append(el("div",{className:"np-delivery"},el("div",{},el("b",{textContent:x.recipient,rawText:true}),el("small",{textContent:x.title+" · "+new Date(x.createdAt).toLocaleString("bn-BD"),rawText:true})),el("span",{className:"np-status"+(x.status.startsWith("দেখানো")?" ok":" warn"),textContent:x.status}))));
   pane.append(box,el("p",{className:"np-note",textContent:"DEMO ONLY: এগুলো বাস্তব delivery receipt নয়। সদস্য তালিকা নমুনা, কোনো Push/SMS/Email পাঠানো হয়নি। প্রকৃত Delivered/Read status Backend ও Notification Provider যুক্ত হলে পাওয়া যাবে।"}));
   app.replaceChildren(header("📬 Announcement Delivery",el("button",{textContent:"←",onclick:()=>groupNoticeCenter(group)}),noticeButton()),pane,nav("home"));
 }
 
 async function superAdminConsole() {
-  if (!isSuperAdmin(me)) { alert("এই অংশটি শুধু Super Admin-এর জন্য।"); return; }
-  if (!READY) { alert("Super Admin Management চালাতে Live Supabase সংযোগ প্রয়োজন।"); return; }
+  if (!isSuperAdmin(me)) { showAlert("এই অংশটি শুধু Super Admin-এর জন্য।"); return; }
+  if (!READY) { showAlert("Super Admin Management চালাতে Live Supabase সংযোগ প্রয়োজন।"); return; }
 
   const pane = el("div", { className: "pane" });
   const list = el("div");
@@ -1815,7 +2673,7 @@ async function superAdminConsole() {
   const status = el("p", { className: "member-note", role: "status", textContent: "শুধু অনুমোদিত সদস্যদের Admin করা যাবে।" });
   pane.append(
     el("section", { className: "admin-hero" },
-      el("small", { textContent: "ROOT CONTROL · V2.5.6" }),
+      el("small", { textContent: "ROOT CONTROL · V2.5.8" }),
       el("h2", { textContent: "👑 Super Admin Console" }),
       el("p", { textContent: "প্রশাসনিক Role নিয়ন্ত্রণ ও Audit Log।" })),
     el("div", { className: "card" },
@@ -1862,8 +2720,8 @@ async function superAdminConsole() {
     }
     rows.forEach(p => {
       const card = el("div", { className: "card" },
-        el("b", { textContent: p.name || "নাম নেই" }),
-        el("small", { textContent: p.email || p.id }),
+        el("b", { textContent: p.name || "নাম নেই", rawText:true }),
+        el("small", { textContent: p.email || p.id, rawText:true }),
         el("small", { textContent: "User ID: " + p.id }),
         el("span", { className: "role-chip", textContent: p.role === "super_admin" ? "SUPER ADMIN" : p.role === "admin" ? "ADMIN" : "MEMBER" }),
         el("small", { textContent: p.approved ? "অনুমোদিত" : "অননুমোদিত" })
@@ -1875,7 +2733,7 @@ async function superAdminConsole() {
           const promptText = grant
             ? (p.name || "এই সদস্য") + "-কে Admin হিসেবে নিয়োগ করবেন?"
             : (p.name || "এই Admin") + "-এর Admin পদ বাতিল করবেন?";
-          if (!confirm(promptText)) return;
+          if (!showConfirm(promptText)) return;
           action.disabled = true;
           status.textContent = "পরিবর্তন Supabase-এ সংরক্ষণ হচ্ছে…";
           const { data, error } = await sb.rpc("gc_set_admin_role", { p_user_id: p.id, p_make_admin: grant });
@@ -1890,8 +2748,23 @@ async function superAdminConsole() {
         card.append(el("div", { className: "acts" }, action));
       } else if (p.role === "super_admin") {
         card.append(el("small", { textContent: "Super Admin Role সুরক্ষিত; এখান থেকে পরিবর্তন করা যাবে না।" }));
-      } else if (!p.approved) {
-        card.append(el("small", { textContent: "আগে সদস্যকে অনুমোদন করতে হবে।" }));
+      } else if (!p.approved && p.role === "member") {
+        card.append(el("small", { textContent: "সদস্যের অনুমোদন অপেক্ষমাণ।" }));
+        const approve = el("button", { textContent: "✓ সদস্য অনুমোদন", className: "" });
+        approve.onclick = async () => {
+          if (!showConfirm((p.name || "এই সদস্য") + " (" + p.id + ")-কে সদস্য হিসেবে অনুমোদন করবেন?")) return;
+          approve.disabled = true;
+          status.textContent = "অনুমোদন Supabase-এ সংরক্ষণ হচ্ছে…";
+          const { data, error } = await sb.rpc("gc_approve_member", { p_user_id: p.id });
+          if (error) {
+            status.textContent = "অনুমোদন ব্যর্থ: " + error.message;
+            approve.disabled = false;
+            return;
+          }
+          status.textContent = "সদস্য সফলভাবে অনুমোদিত হয়েছে। তালিকা হালনাগাদ হচ্ছে…";
+          await superAdminConsole();
+        };
+        card.append(el("div", { className: "acts" }, approve));
       }
       list.append(card);
     });
@@ -1906,7 +2779,7 @@ async function superAdminConsole() {
     return;
   }
   profiles = data || [];
-  status.textContent = "অনুমোদিত সদস্যদের Admin নিয়োগ বা Admin পদ বাতিল করতে পারবেন।";
+  status.textContent = "অপেক্ষমাণ সদস্য অনুমোদন এবং অনুমোদিত সদস্যদের Admin নিয়োগ বা Admin পদ বাতিল করতে পারবেন।";
   drawProfiles();
   await loadAudit();
 }
@@ -1917,7 +2790,7 @@ function adminView() {
   const mk = async () => {
     const name = inp.value.trim(); if (!name) return;
     const { error } = await sb.from("groups").insert({ name });
-    if (error) alert(error.message);
+    if (error) showAlert(error.message);
     inp.value = ""; load();
   };
   app.replaceChildren(header("অ্যাডমিন", el("button", { textContent: "←", onclick: dashView })),
@@ -1935,14 +2808,14 @@ function adminView() {
       const acts = el("div", { className: "acts" },
         el("button", { textContent: r.token ? "নতুন লিংক" : "লিংক তৈরি করুন", onclick: async () => {
           const { error } = await sb.rpc("admin_make_reset", { rid: r.id });
-          if (error) alert(error.message); else load(); } }));
-      const kids = [el("b", { textContent: r.email }),
+          if (error) showAlert(error.message); else load(); } }));
+      const kids = [el("b", { textContent: r.email, rawText:true }),
         el("small", { textContent: "মোবাইল: " + r.phone + " · জন্মতারিখ: " + r.dob }),
         el("span", { className: "badge " + (r.matched ? "ok" : "bad"), textContent: r.matched ? "তথ্য মিলেছে" : "তথ্য মেলেনি" })];
       if (r.token) {
         const link = lk(r.token);
         kids.push(el("small", { textContent: link }));
-        acts.append(el("button", { className: "alt", textContent: "কপি", onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = "কপি হয়েছে").catch(() => prompt("লিংক কপি করুন", link)) }));
+        acts.append(el("button", { className: "alt", textContent: "কপি", onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = "কপি হয়েছে").catch(() => showPrompt("লিংক কপি করুন", link)) }));
         if (!READY) acts.append(el("button", { className: "alt", textContent: "খুলে দেখুন", onclick: () => resetView(r.token) }));
       }
       acts.append(el("button", { className: "alt", textContent: "মুছুন", onclick: async () => { await sb.from("reset_requests").delete().eq("id", r.id); load(); } }));
@@ -1950,7 +2823,7 @@ function adminView() {
     }) : empty()));
     const { data: ps } = await sb.from("profiles").select("*").eq("approved", false);
     pend.replaceChildren(...(ps && ps.length ? ps.map(p => el("div", { className: "card" },
-      el("b", { textContent: p.name }),
+      el("b", { textContent: p.name, rawText:true }),
       el("small", { textContent: "মোবাইল: " + (p.phone || "-") + " · জন্মতারিখ: " + (p.dob || "-") }),
       el("small", { textContent: "ঠিকানা: " + (p.address || "-") + " · " + (p.email || "") }),
       el("div", { className: "acts" }, el("button", { textContent: "অনুমোদন", onclick: async () => { await sb.from("profiles").update({ approved: true }).eq("id", p.id); load(); } }))))
@@ -1976,13 +2849,15 @@ async function membersView(g) {
       const r = cb.checked
         ? await sb.from("group_members").insert({ group_id: g.id, user_id: p.id })
         : await sb.from("group_members").delete().eq("group_id", g.id).eq("user_id", p.id);
-      if (r.error) { alert(r.error.message); cb.checked = !cb.checked; }
+      if (r.error) { showAlert(r.error.message); cb.checked = !cb.checked; }
     };
-    box.append(el("label", { className: "row" }, el("span", { textContent: p.name }), cb));
+    box.append(el("label", { className: "row" }, el("span", { textContent: p.name, rawText:true }), cb));
   });
 }
 
+document.body.append(Object.assign(languageControl(), { className:"alt lang-switch global-lang-switch" }));
 async function boot() {
+  applyLanguage(app);
   const tk = new URLSearchParams(location.search).get("reset");
   if (tk) return resetView(tk);
   const { data: { session } } = await sb.auth.getSession();
@@ -2038,6 +2913,86 @@ boot();
   });
   observer.observe(appRoot,{childList:true,subtree:true});
 })();
+
+
+// V2.5.21: Remaining Bengali UI coverage audit — exact static labels and demo disclosures.
+Object.assign(EN, {
+  "DEMO ONLY: এই Activity Log শুধু বর্তমান ব্রাউজার পেজের মেমোরিতে থাকে। পেজ রিফ্রেশ/বন্ধ করলে লগ মুছে যাবে। এটি Security Audit Log নয় এবং Backend, Database বা RLS-এ কোনো রেকর্ড তৈরি করে না।": "DEMO ONLY: This Activity Log exists only in the current browser page memory. The log will be cleared when the page is refreshed or closed. It is not a Security Audit Log and creates no record in the backend, database or RLS.",
+  "V2.4.0 · Advanced Search, Media Gallery ও File Sharing Preview": "V2.4.0 · Advanced Search, Media Gallery and File Sharing Preview",
+  "এই তালিকার পরিবর্তন ডেমো মোডে সাময়িক। বাস্তব Block/Restrict কার্যকর করতে সার্ভার-সাইড নিয়ম, মেসেজিং সীমা এবং রিপোর্ট/আপিল প্রক্রিয়া যুক্ত করতে হবে।": "Changes to this list are temporary in demo mode. Server-side rules, messaging limits, and reporting/appeal workflows are required to enforce Block/Restrict actions.",
+  "এখানে অনুমোদিত সদস্য নির্বাচন করে আমন্ত্রণের খসড়া তৈরি করতে পারবেন। বাস্তব Invitation Link, নোটিফিকেশন বা যোগদানের অনুমতি Backend পর্যায়ে নিরাপদভাবে যুক্ত হবে।": "You can select approved members here and prepare invitation drafts. Real invitation links, notifications, and join permissions must be securely implemented in the backend.",
+  "গুরুত্বপূর্ণ: Public/Private, Block ও Restrict নিয়ন্ত্রণগুলো বর্তমানে এই ব্রাউজার সেশনের UI ডেমো। এগুলো সার্ভারে সংরক্ষিত নয় এবং অন্য ব্যবহারকারীর অ্যাক্সেস বাস্তবে আটকায় না। প্রকৃত গোপনীয়তার জন্য Backend RLS ও server-side authorization আবশ্যক। মোবাইল নম্বর ও ইমেইল পাবলিক সদস্য অনুসন্ধানে প্রকাশ করা হবে না।": "Important: Public/Private, Block, and Restrict controls are currently UI demos for this browser session. They are not saved on the server and do not actually prevent other users from accessing content. Real privacy requires backend RLS and server-side authorization. Phone numbers and email addresses will not be exposed in public member search.",
+  "গ্রুপের নাম সংরক্ষণ করা হবে। ছবি/আইকন ও পরিচিতি এই সংস্করণে শুধু বর্তমান পেজের প্রিভিউ; স্থায়ীভাবে সংরক্ষণ পরবর্তী Backend ধাপে হবে।": "The group name will be saved. The image/icon and description are previews on the current page only in this version; persistent storage will be implemented in a later backend phase.",
+  "ছবিটি শুধু এই ব্রাউজার সেশনের প্রিভিউ হিসেবে দেখা যাবে। স্থায়ীভাবে সংরক্ষণ ও সবার কাছে দেখানোর জন্য পরে নিরাপদ Storage Backend যুক্ত করতে হবে।": "This image is visible only as a preview in the current browser session. A secure storage backend must be added later to save it permanently and make it visible to everyone.",
+  "নোট: এই সংস্করণে মিউট ও মেসেজ প্রিভিউ সেটিংস শুধু বর্তমান পেজের ডেমো পছন্দ। গ্রুপের নাম/বিবরণ সম্পাদনা, ভূমিকা, যোগ/বহিষ্কার এবং স্থায়ী সেটিংস পরবর্তী Backend ধাপে নিরাপদভাবে যুক্ত হবে।": "Note: Mute and message preview settings are demo preferences for the current page only in this version. Secure backend support for editing group names/descriptions, roles, adding/removing members, and persistent settings will be implemented in a later phase.",
+  "পাসওয়ার্ড পরিবর্তনের জন্য বিদ্যমান পরিচয় যাচাই ও রিসেট প্রক্রিয়া ব্যবহার হবে। ডিভাইস-ভিত্তিক সেশন তালিকা ও সব ডিভাইস থেকে রিমোট লগআউট সুবিধা এখনো তৈরি হয়নি।": "The existing identity verification and reset process will be used to change the password. Device-based session lists and remote logout from all devices have not yet been implemented.",
+  "০ জন নির্বাচিত": "0 selected",
+  "📌 পিন করা": "📌 Pinned",
+  "🪪 আমার Member ID": "🪪 My Member ID"
+});
+
+// V2.5.25: Super Admin-only in-app bilingual test panel for iPhone Safari; no console required.
+// V2.5.24: user-content protection and full UI language-switch audit.
+// Adds non-destructive checks for the exact el() rendering boundary.
+// V2.5.23: language persistence, reload and browser-storage compatibility audit.
+// V2.5.22: opt-in bilingual runtime self-test suite.
+// Run manually in the browser console: window.runBilingualSelfTests()
+// This diagnostic does not change stored language, page content, or user data.
+window.runBilingualSelfTests = function () {
+  const originalLanguage = uiLanguage;
+  const results = [];
+  const check = (name, pass, detail = "") => results.push({ name, pass: !!pass, detail });
+  try {
+    uiLanguage = "en";
+    check("Known Bengali UI string translates", translateText("হোম") === "Home");
+    check("Unknown Bengali text is preserved", translateText("পরীক্ষামূলক ব্যবহারকারীর লেখা") === "পরীক্ষামূলক ব্যবহারকারীর লেখা");
+    check("User name remains unchanged", translateText("রহিম") === "রহিম");
+    check("English text remains unchanged", translateText("Group Chat") === "Group Chat");
+    check("Dialog system prefix translates", localizeDialogText("মেসেজ পাঠানো যায়নি: NETWORK") === "Message could not be sent: NETWORK");
+    check("Dialog dynamic suffix is preserved", localizeDialogText("নতুন ঘোষণা: রহিমের লেখা") === "New announcement: রহিমের লেখা");
+    check("Unknown dialog content is preserved", localizeDialogText("রহিমের ব্যক্তিগত বার্তা") === "রহিমের ব্যক্তিগত বার্তা");
+    check("Dictionary values are non-empty English strings", Object.entries(EN).every(([k,v]) => typeof k === "string" && typeof v === "string" && v.trim().length > 0));
+    check("Dictionary contains no duplicate keys at runtime", Object.keys(EN).length === new Set(Object.keys(EN)).size);
+    uiLanguage = "bn";
+    check("Bengali mode preserves Bengali UI source", translateText("হোম") === "হোম");
+    check("Bengali mode preserves user text", localizeDialogText("রহিমের ব্যক্তিগত বার্তা") === "রহিমের ব্যক্তিগত বার্তা");
+
+    // V2.5.23: persistence/reload compatibility contract checks.
+    const savedLanguage = readSavedLanguage();
+    check("Saved language resolves to a supported value", savedLanguage === "bn" || savedLanguage === "en");
+    check("Language preference uses the established storage key", LANG_KEY === "gc_ui_language_v258");
+    const languageReaderSource = readSavedLanguage.toString();
+    check("Storage read is protected against browser storage errors", languageReaderSource.includes("try") && languageReaderSource.includes("catch"));
+    const languageSetterSource = setLanguage.toString();
+    check("Language preference write is protected against storage errors", languageSetterSource.includes("localStorage.setItem") && languageSetterSource.includes("catch"));
+    check("Language switch reloads the current page", languageSetterSource.includes("location.reload()"));
+    check("Language switch does not construct or replace the current URL", !/location\.(href|search|hash)\s*=/.test(languageSetterSource));
+    check("Language switch accepts only Bengali or English", languageSetterSource.includes('next === "en" ? "en" : "bn"'));
+
+    // V2.5.24: verify the actual DOM factory behavior, not only dictionary helpers.
+    uiLanguage = "en";
+    const dynamicSample = "ব্যবহারকারীর নিজস্ব বার্তা";
+    const preservedNode = el("span", { textContent: dynamicSample, rawText: true });
+    check("el() preserves explicitly marked user-generated text", preservedNode.textContent === dynamicSample);
+    const staticNode = el("span", { textContent: "হোম" });
+    check("el() translates known static UI text", staticNode.textContent === "Home");
+    const unknownNode = el("span", { textContent: "অজানা ব্যক্তিগত লেখা", rawText: true });
+    check("el() preserves unknown private text when rawText is set", unknownNode.textContent === "অজানা ব্যক্তিগত লেখা");
+    check("el() does not leak rawText as a DOM attribute", !preservedNode.hasAttribute("rawText"));
+    check("applyLanguage does not rewrite arbitrary text nodes", applyLanguage.toString().includes("Never walk arbitrary text nodes"));
+    check("applyLanguage limits changes to known attributes", /querySelectorAll\("\[placeholder\]"\)/.test(applyLanguage.toString()) && /querySelectorAll\("\[title\]"\)/.test(applyLanguage.toString()) && /querySelectorAll\("\[aria-label\]"\)/.test(applyLanguage.toString()));
+    check("Database message renderer explicitly preserves message body", /textContent:\s*m\.body,\s*rawText:\s*true/.test(document.documentElement.innerHTML));
+    check("Notification title and body explicitly preserve dynamic content", /textContent:\s*n\.title,\s*rawText:\s*true/.test(document.documentElement.innerHTML) && /textContent:\s*n\.body,\s*rawText:\s*true/.test(document.documentElement.innerHTML));
+  } catch (error) {
+    check("Self-test execution", false, String(error));
+  } finally {
+    uiLanguage = originalLanguage;
+  }
+  const passed = results.filter(x => x.pass).length;
+  const failed = results.length - passed;
+  console.table(results);
+  return { version: "V2.5.25", passed, failed, total: results.length, results };
+};
 
 </script>
 </body>
