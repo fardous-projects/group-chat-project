@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>🌏 Group Chat — UI V2.5.33</title>
+<title>🌏 Group Chat — UI V2.5.34</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a75">
-<meta name="application-version" content="2.5.33">
+<meta name="application-version" content="2.5.34">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
@@ -1772,7 +1772,21 @@ function memberProfileCard(person, showAction) {
       : existing
         ? el("button", { className: "alt", textContent: "অনুরোধ পাঠানো হয়েছে", disabled: true })
         : el("button", { textContent: "🤝 বন্ধুত্বের অনুরোধ", onclick: () => {
-            if (READY) { showAlert("বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।"); return; }
+            if (READY) {
+              action.disabled = true;
+              (async () => {
+                try {
+                  const { error } = await sb.rpc("gc_send_friend_request", { p_member_id: person.member_id });
+                  if (error) throw error;
+                  showAlert("বন্ধুত্বের অনুরোধ পাঠানো হয়েছে।");
+                  await memberSearchView();
+                } catch (error) {
+                  action.disabled = false;
+                  showAlert(error?.message || "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।");
+                }
+              })();
+              return;
+            }
             friendRequests.push({ id: "local-" + Date.now(), from_id: me.id, to_id: person.id, status: "pending" });
             action.textContent = "অনুরোধ পাঠানো হয়েছে"; action.disabled = true; action.className = "alt";
           }});
@@ -1801,44 +1815,97 @@ function myMemberIdView() {
 }
 function friendRequestsView() {
   const pane = el("div", { className: "pane" });
+  app.replaceChildren(memberHeader("বন্ধুত্বের অনুরোধ"), pane, nav("requests"));
+  if (READY) {
+    pane.append(el("p", { className:"member-note", textContent:"আপনার পাওয়া ও পাঠানো বন্ধুত্বের অনুরোধ এখানে দেখানো হবে।" }));
+    (async () => {
+      try {
+        const { data, error } = await sb.rpc("gc_list_friend_requests");
+        if (error) throw error;
+        const rows = data || [];
+        const incoming = rows.filter(r => r.direction === "received");
+        const outgoing = rows.filter(r => r.direction === "sent");
+        pane.append(el("h3", { textContent:"পাওয়া অনুরোধ · " + incoming.length }));
+        if (!incoming.length) pane.append(el("p", { className:"member-empty", textContent:"নতুন কোনো বন্ধুত্বের অনুরোধ নেই।" }));
+        for (const r of incoming) {
+          const person = { id:r.other_user_id, name:r.display_name || "সদস্য", member_id:r.member_id, role:"member", approved:true };
+          const card = memberProfileCard(person, false);
+          const accept = el("button", { textContent:"গ্রহণ করুন", onclick:async () => {
+            accept.disabled = true;
+            try { const { error } = await sb.rpc("gc_accept_friend_request", { p_request_id:r.request_id }); if (error) throw error; showAlert("বন্ধুত্বের অনুরোধ গ্রহণ করা হয়েছে।"); await friendRequestsView(); }
+            catch(e) { accept.disabled=false; showAlert(e?.message || "অনুরোধ গ্রহণ করা যায়নি।"); }
+          }});
+          const reject = el("button", { className:"alt", textContent:"প্রত্যাখ্যান", onclick:async () => {
+            reject.disabled = true;
+            try { const { error } = await sb.rpc("gc_reject_friend_request", { p_request_id:r.request_id }); if (error) throw error; showAlert("অনুরোধ প্রত্যাখ্যান করা হয়েছে।"); await friendRequestsView(); }
+            catch(e) { reject.disabled=false; showAlert(e?.message || "অনুরোধ প্রত্যাখ্যান করা যায়নি।"); }
+          }});
+          card.append(el("div", { className:"member-actions" }, accept, reject)); pane.append(card);
+        }
+        pane.append(el("h3", { textContent:"পাঠানো অনুরোধ · " + outgoing.length }));
+        if (!outgoing.length) pane.append(el("p", { className:"member-empty", textContent:"আপনি এখনো কোনো অনুরোধ পাঠাননি।" }));
+        for (const r of outgoing) {
+          const person = { id:r.other_user_id, name:r.display_name || "সদস্য", member_id:r.member_id, role:"member", approved:true };
+          const card = memberProfileCard(person, false);
+          const cancel = el("button", { className:"alt", textContent:"অনুরোধ বাতিল", onclick:async () => {
+            cancel.disabled = true;
+            try { const { error } = await sb.rpc("gc_cancel_friend_request", { p_request_id:r.request_id }); if (error) throw error; showAlert("অনুরোধ বাতিল করা হয়েছে।"); await friendRequestsView(); }
+            catch(e) { cancel.disabled=false; showAlert(e?.message || "অনুরোধ বাতিল করা যায়নি।"); }
+          }});
+          card.append(el("div", { className:"member-actions" }, cancel)); pane.append(card);
+        }
+      } catch (error) {
+        pane.append(el("p", { className:"err", textContent:"অনুরোধ লোড করা যায়নি: " + (error?.message || "অজানা সমস্যা") }));
+      }
+    })();
+    return;
+  }
   const incoming = friendRequests.filter(r => r.to_id === me.id && r.status === "pending");
   const outgoing = friendRequests.filter(r => r.from_id === me.id && r.status === "pending");
-  const personById = async id => {
-    if (!READY) { const { data } = await sb.from("profiles").select("id,name,member_id,address,role,approved"); return (data || []).find(p => p.id === id); }
-    return null;
-  };
-  app.replaceChildren(memberHeader("বন্ধুত্বের অনুরোধ"), pane, nav("requests"));
+  const personById = async id => { const { data } = await sb.from("profiles").select("id,name,member_id,address,role,approved"); return (data || []).find(p => p.id === id); };
   pane.append(el("h3", { textContent: "পাওয়া অনুরোধ · " + incoming.length }));
   if (!incoming.length) pane.append(el("p", { className: "member-empty", textContent: "নতুন কোনো বন্ধুত্বের অনুরোধ নেই।" }));
   (async () => {
     for (const r of incoming) {
       const p = await personById(r.from_id); if (!p) continue;
       const card = memberProfileCard(p, false);
-      card.append(el("div", { className: "member-actions" },
-        el("button", { textContent: "গ্রহণ করুন", onclick: () => { if (READY) return showAlert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "accepted"; demoFriends.push(p.id); friendRequestsView(); } }),
-        el("button", { className: "alt", textContent: "প্রত্যাখ্যান", onclick: () => { if (READY) return showAlert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "declined"; friendRequestsView(); } })));
+      card.append(el("div", { className: "member-actions" }, el("button", { textContent: "গ্রহণ করুন", onclick: () => { r.status = "accepted"; demoFriends.push(p.id); friendRequestsView(); } }), el("button", { className: "alt", textContent: "প্রত্যাখ্যান", onclick: () => { r.status = "declined"; friendRequestsView(); } })));
       pane.append(card);
     }
     pane.append(el("h3", { textContent: "পাঠানো অনুরোধ · " + outgoing.length }));
     if (!outgoing.length) pane.append(el("p", { className: "member-empty", textContent: "আপনি এখনো কোনো অনুরোধ পাঠাননি।" }));
-    for (const r of outgoing) {
-      const p = await personById(r.to_id); if (!p) continue;
-      const card = memberProfileCard(p, false);
-      card.append(el("div", { className: "member-actions" }, el("button", { className: "alt", textContent: "অনুরোধ বাতিল", onclick: () => { if (READY) return showAlert("এই কাজ Backend ধাপে চালু হবে।"); r.status = "cancelled"; friendRequestsView(); } })));
-      pane.append(card);
-    }
-    pane.append(el("div", { className: "member-note", textContent: READY ? "অনুরোধ গ্রহণ, প্রত্যাখ্যান ও বাতিলের সার্ভার কার্যক্রম Backend ধাপে যুক্ত হবে।" : "ডেমো মোড: অনুরোধের পরিবর্তন শুধু এই পেজের সাময়িক অবস্থায় থাকে; রিফ্রেশ করলে মুছে যাবে।" }));
+    for (const r of outgoing) { const p = await personById(r.to_id); if (!p) continue; const card = memberProfileCard(p, false); card.append(el("div", { className:"member-actions" }, el("button", { className:"alt", textContent:"অনুরোধ বাতিল", onclick:() => { r.status="cancelled"; friendRequestsView(); } }))); pane.append(card); }
+    pane.append(el("div", { className:"member-note", textContent:"ডেমো মোড: অনুরোধের পরিবর্তন শুধু এই পেজের সাময়িক অবস্থায় থাকে; রিফ্রেশ করলে মুছে যাবে।" }));
   })();
 }
 function friendsView() {
   const pane = el("div", { className: "pane" });
   app.replaceChildren(memberHeader("আমার বন্ধুরা"), pane, nav("requests"));
-  if (READY) { pane.append(el("div", { className: "member-note", textContent: "বন্ধু তালিকার নিরাপদ সার্ভার সংযোগ Backend ধাপে যুক্ত হবে।" })); return; }
+  if (READY) {
+    (async () => {
+      try {
+        const { data, error } = await sb.rpc("gc_list_friends");
+        if (error) throw error;
+        const rows = data || [];
+        if (!rows.length) { pane.append(el("div", { className:"member-empty", textContent:"এখনো আপনার বন্ধু তালিকায় কেউ যুক্ত হয়নি। সদস্য খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারেন।" })); return; }
+        rows.forEach(r => {
+          const person = { id:r.friend_user_id, name:r.display_name || "সদস্য", member_id:r.member_id, role:"member", approved:true };
+          const card = memberProfileCard(person, false);
+          const remove = el("button", { className:"alt", textContent:"বন্ধুত্ব বাতিল", onclick:async () => {
+            if (!confirm("এই সদস্যের সঙ্গে বন্ধুত্ব বাতিল করবেন?")) return;
+            remove.disabled = true;
+            try { const { error } = await sb.rpc("gc_unfriend_member", { p_member_id:r.member_id }); if (error) throw error; showAlert("বন্ধুত্ব বাতিল করা হয়েছে।"); await friendsView(); }
+            catch(e) { remove.disabled=false; showAlert(e?.message || "বন্ধুত্ব বাতিল করা যায়নি।"); }
+          }});
+          card.append(el("div", { className:"member-actions" }, remove)); pane.append(card);
+        });
+      } catch (error) { pane.append(el("p", { className:"err", textContent:"বন্ধু তালিকা লোড করা যায়নি: " + (error?.message || "অজানা সমস্যা") })); }
+    })();
+    return;
+  }
   const ids = [...new Set(demoFriends)];
   if (!ids.length) { pane.append(el("div", { className: "member-empty", textContent: "এখনো আপনার বন্ধু তালিকায় কেউ যুক্ত হয়নি। সদস্য খুঁজে বন্ধুত্বের অনুরোধ পাঠাতে পারেন।" })); return; }
-  sb.from("profiles").select("id,name,member_id,address,role,approved").then(({ data }) => {
-    (data || []).filter(p => ids.includes(p.id) && p.approved).forEach(p => pane.append(memberProfileCard(p, false)));
-  });
+  sb.from("profiles").select("id,name,member_id,address,role,approved").then(({ data }) => { (data || []).filter(p => ids.includes(p.id) && p.approved).forEach(p => pane.append(memberProfileCard(p, false))); });
 }
 
 function clockCard() {
