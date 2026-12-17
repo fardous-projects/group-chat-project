@@ -2387,20 +2387,45 @@ async function chatView(g) {
   composerInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
   form.onsubmit = async e => {
     e.preventDefault();
-    const body = composerInput.value.trim();
-    if (!body || send.disabled) return;
-    send.disabled = true;
-    send.setAttribute("aria-busy", "true");
-    try {
-      const finalBody = replyTo
-        ? "↩ " + (replyTo.name || "সদস্য") + ": " + String(replyTo.body || "").slice(0, 100) + "\n\n" + body
-        : body;
-      const payload = { group_id: g.id, body: finalBody, name: me.name };
-      const { data: sentMessage, error } = await sb.from("messages").insert(payload).select("*").single();
-      if (error) {
-        showAlert("মেসেজ পাঠানো যায়নি: " + (error.message || "অজানা সমস্যা"));
-        return;
-      }
+    
+const body = composerInput.value.trim();
+if (!body || send.disabled) return;
+
+send.disabled = true;
+send.setAttribute("aria-busy", "true");
+
+try {
+  const finalBody = replyTo
+    ? "↩ " + (replyTo.name || "সদস্য") + ": " +
+      String(replyTo.body || "").slice(0, 100) + "\n\n" + body
+    : body;
+
+  // Verify the currently authenticated user
+  const { data: { user }, error: authError } = await sb.auth.getUser();
+
+  if (authError || !user) {
+    showAlert("আপনার লগইন সেশন পাওয়া যায়নি। আবার লগইন করুন।");
+    return;
+  }
+
+  const payload = {
+    group_id: g.id,
+    user_id: user.id,
+    body: finalBody,
+    name: me.name
+  };
+
+  const { data: sentMessage, error } = await sb
+    .from("messages")
+    .insert(payload)
+    .select("*")
+    .single();
+
+  if (error) {
+    showAlert("মেসেজ পাঠানো যায়নি: " + (error.message || "অজানা সমস্যা"));
+    return;
+  }
+
       if (!sentMessage) {
         showAlert("মেসেজ পাঠানোর নিশ্চিত উত্তর পাওয়া যায়নি। আবার চেষ্টা করার আগে মেসেজটি তালিকায় এসেছে কি না দেখুন।");
         return;
