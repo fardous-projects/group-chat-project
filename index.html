@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>🌏 Group Chat — UI V2.5.25</title>
+<title>🌏 Group Chat — UI V2.5.30</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a75">
-<meta name="application-version" content="2.5.0">
+<meta name="application-version" content="2.5.30">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
@@ -499,8 +499,9 @@ textarea{font-family:inherit;color:var(--tx)}
 }
 
  .lang-switch{white-space:nowrap;font-size:12px;padding:7px 10px!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important}
-.global-lang-switch{position:fixed;z-index:9999;right:12px;top:calc(env(safe-area-inset-top) + 10px);box-shadow:0 3px 12px rgba(0,0,0,.2)}
+.global-lang-switch{position:fixed;z-index:9999;left:12px;right:auto;top:calc(env(safe-area-inset-top) + 10px);box-shadow:0 3px 12px rgba(0,0,0,.2)}
 </style>
+<!-- V2.5.28: move floating language switch to the opposite side of the logout control to prevent overlap. -->
 </head>
 <body>
 <div id="app">
@@ -515,6 +516,7 @@ textarea{font-family:inherit;color:var(--tx)}
   </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">// V2.5.24: runtime assertions cover user-content preservation and static UI translation.
+// V2.5.29: authenticated message author + Super Admin-confirmed group access guard.
 </script>
 <script>
 // ===== এখানে আপনার Supabase তথ্য বসান =====
@@ -659,7 +661,7 @@ function notificationsView() {
   localNotifications.forEach(n => {
     const icon = n.type === "friend" ? "🤝" : n.type === "announcement" ? (n.priority === "Urgent" ? "🚨" : "📢") : "💬";
     const card = el("article", { className: "notice-item" + (n.read ? "" : " unread") });
-    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title, rawText: true }), el("p", { textContent: n.body, rawText: true }), el("small", { textContent: new Date(n.created_at).toLocaleString("bn-BD", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
+    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title, rawText: true }), el("p", { textContent: n.body, rawText: true }), el("small", { textContent: new Date(n.created_at).toLocaleString(getUiLocale(), { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
     const actions = el("div", { className: "notice-actions" });
     actions.append(el("button", { className: "line", textContent: n.read ? "পড়া হয়েছে" : "পড়া হয়েছে চিহ্নিত করুন", onclick: () => { n.read = true; notificationsView(); } }));
     if (n.group_id) actions.append(el("button", { className: "alt", textContent: "চ্যাট খুলুন", onclick: async () => { const { data } = await sb.from("groups").select("*").eq("id", n.group_id).single(); if (data) chatView(data); else alert("গ্রুপটি পাওয়া যায়নি।"); } }));
@@ -894,6 +896,12 @@ const EN = {
 };
 // V2.5.10: expanded interface translation batch (exact-match only).
 Object.assign(EN, {
+  "লাইভ সংযোগ হচ্ছে…": "Connecting live…",
+  "লাইভ সংযুক্ত": "Live connected",
+  "লাইভ সংযোগ বিচ্ছিন্ন": "Live connection disconnected",
+  "Password Reset Backend এখনো নিরাপদভাবে Deploy হয়নি। তাই এখানে অনুরোধ দেখা বা Reset Link তৈরি করা বন্ধ রাখা হয়েছে।": "The Password Reset backend has not been securely deployed yet. Viewing requests and creating reset links are disabled here.",
+  "Password Reset অনুরোধ পরিচালনার অনুমতি শুধু Super Admin-এর।": "Only the Super Admin may manage password reset requests.",
+
   "⚙️ সেটিংস": "⚙️ Settings",
   "স্বাগতম!": "Welcome!",
   "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।": "Sign in to your account or join as a new member.",
@@ -1338,6 +1346,11 @@ Object.assign(EN, {
 // V2.5.20: curated static UI translations from source audit. Dynamic/user content intentionally excluded.
 Object.assign(EN, {"ইমেইল ঠিকানা": "Email address", "পাসওয়ার্ড": "Password", "রেজিস্ট্রেশন সম্পন্ন করুন": "Complete registration", "অনুমোদিত": "Approved", "সাধারণ সদস্য": "Regular member", "পূর্ণ নাম লিখুন": "Enter full name", "আমার প্রোফাইল": "My profile", "আমার Member ID": "My Member ID", "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।": "Sign in to your account or join as a new member.", "নতুন রেজিস্ট্রেশন": "New registration", "← স্বাগতম স্ক্রিনে ফিরে যান": "← Back to welcome screen", "কমিউনিটি নিরাপত্তা": "Community safety", "রিপোর্ট বাতিল": "Cancel report", "Admin নিয়োগ": "Appoint admin", "Admin পদ বাতিল": "Remove admin role", "ঠিকানা লিখুন": "Enter address", "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে": "Password must be at least 6 characters", "দুই পাসওয়ার্ড মিলছে না": "The passwords do not match", "আপনার অ্যাকাউন্টে প্রবেশ করুন": "Sign in to your account", "পাসওয়ার্ড লিখুন": "Enter password", "নতুন অ্যাকাউন্ট তৈরি করুন": "Create a new account", "অননুমোদিত": "Not approved", "সব ডিভাইস থেকে লগআউট": "Log out from all devices", "আপনি কি লগআউট করতে চান?": "Do you want to log out?", "তথ্য সম্পাদনা": "Edit information", "সঠিক মোবাইল নম্বর দিন": "Enter a valid mobile number", "সদস্য তালিকা": "Member list", "নাম, মোবাইল ও ঠিকানা": "Name, mobile and address", "সদস্য সফলভাবে অনুমোদিত হয়েছে। তালিকা হালনাগাদ হচ্ছে…": "Member approved successfully. Refreshing the list…", "অজানা সমস্যা হয়েছে।": "An unknown error occurred.", "আবার চেষ্টা করুন": "Try again", "কপি হয়েছে": "Copied", "নতুন লিংক": "New link", "লিংক তৈরি করুন": "Create link", "তথ্য মিলেছে": "Information matched", "তথ্য মেলেনি": "Information did not match", "লগইন হচ্ছে…": "Signing in…", "রেজিস্ট্রেশন হচ্ছে…": "Registering…", "সদস্য খোঁজা হচ্ছে…": "Searching members…", "তৈরি হচ্ছে…": "Creating…", "মেসেজ পাঠান": "Send message", "এখনো কোনো মেসেজ নেই — কথা শুরু করুন": "No messages yet — start a conversation", "গ্রুপের নাম লিখুন।": "Enter a group name.", "শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।": "Only admins can create groups.", "Member ID কপি হয়েছে": "Member ID copied", "অনুমোদনের পর বরাদ্দ হবে": "Assigned after approval", "বাংলা": "Bengali", "← লগইনে ফিরে যান": "← Back to sign in", "🔎 সদস্য খুঁজুন": "🔎 Find members", "🤝 অনুরোধ": "🤝 Requests", "👥 বন্ধুরা": "👥 Friends", "বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।": "Friend requests will be enabled in a backend phase.", "Block কার্যক্রম Backend Security ধাপে চালু হবে।": "Blocking will be enabled in the Backend Security phase.", "Restrict কার্যক্রম Backend Security ধাপে চালু হবে।": "Restricting will be enabled in the Backend Security phase.", "Restricted list আপডেট হয়েছে (ডেমো)।": "Restricted list updated (demo).", "JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।": "Upload a JPG, PNG or WebP image (up to 5 MB).", "রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏": "React: 👍 ❤️ 😂 😮 🙏", "সঠিক Group ID দিন।": "Enter a valid Group ID.", "গ্রুপ পাওয়া যায়নি।": "Group not found.", "মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।": "Message sent to the selected group.", "মেসেজ কপি হয়েছে।": "Message copied.", "মেসেজ সম্পাদনা করুন:": "Edit message:", "এই মেসেজটি মুছে ফেলবেন?": "Delete this message?", "কোনো মেসেজ পিন করা নেই।": "No messages are pinned.", "প্রতিটি নিয়ম আলাদা লাইনে লিখুন": "Enter each rule on a separate line", "ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।": "Choose a future time, or leave the time blank.", "Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।": "Demo preferences have been applied to this page only. They have not been saved permanently.", "লিংক কপি করুন": "Copy link", "ক্যাটাগরি": "Category", "নির্ধারিত": "Scheduled", "প্রকাশিত": "Published", "সব নোটিশ": "All notices", "আর্কাইভ": "Archive", "নতুন মেসেজ": "New messages", "গ্রুপ ঘোষণা": "Group announcements", "জরুরি ঘোষণা": "Urgent announcement", "নাম নেই": "No name", "সদস্যকে Admin করা হয়েছে।": "The member has been made an admin.", "Admin পদ বাতিল করা হয়েছে।": "The admin role has been removed.", "আপনার পূর্ণ নাম": "Your full name", "গ্রাম/এলাকা, জেলা": "Village/Area, District", "আপনার পাসওয়ার্ড": "Your password", "পাসওয়ার্ড আবার লিখুন": "Re-enter password", "ইমেইল ঠিকানা লিখুন": "Enter email address", "সঠিক ইমেইল ঠিকানা দিন": "Enter a valid email address", "জন্মতারিখ দিন": "Enter date of birth", "অনুরোধ সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।": "The request could not be completed. Please try again.", "পাসওয়ার্ড নিশ্চিত করুন": "Confirm password", "চালিয়ে যেতে আপনার ইমেইল ও পাসওয়ার্ড লিখুন।": "Enter your email and password to continue.", "আপনার অ্যাকাউন্টের তথ্য দিয়ে নিরাপদে প্রবেশ করুন।": "Securely sign in with your account details.", "ইমেইল, মোবাইল নম্বর ও জন্মতারিখ সঠিকভাবে দিন": "Enter your email, mobile number and date of birth correctly", "অনুরোধ পাঠানো হচ্ছে…": "Sending request…", "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।": "Could not send the request. Please try again.", "রেজিস্ট্রেশনের ইমেইল": "Registration email", "রেজিস্ট্রেশনের মোবাইল নম্বর": "Registration mobile number", "ডেমো মোডে প্রকৃত সদস্য অনুসন্ধান করা যাবে না। Supabase সংযোগ প্রয়োজন।": "Real member search is unavailable in demo mode. A Supabase connection is required.", "ঠিকানা দেওয়া হয়নি": "No address provided", "ঠিকানা গোপন": "Address hidden", "নোটিফিকেশন সেটিংস": "Notification settings", "অ্যাডমিন প্যানেল": "Admin panel", "আপনাকে এখনো কোনো গ্রুপে যোগ করা হয়নি": "You have not been added to any group yet", "মোবাইল": "Mobile", "আপনার তথ্য কে দেখতে পারবে": "Who can see your information", "পাসওয়ার্ড ও অ্যাকাউন্ট নিরাপত্তা": "Password and account security", "প্রোফাইল ছবির প্রিভিউ": "Profile photo preview", "প্রোফাইল ছবি": "Profile photo", "অনুমোদিত সদস্যরা সীমিত তথ্য দেখতে পারবে।": "Approved members can view limited information.", "সদস্য অনুসন্ধানে আপনার প্রোফাইল গোপন থাকবে।": "Your profile will be hidden from member search.", "Member ID দেখান": "Show Member ID", "আপনার প্রোফাইলে Member ID দেখানোর পছন্দ।": "Preference to show your Member ID on your profile.", "শহর/ঠিকানা দেখান": "Show city/address", "পাবলিক প্রোফাইলে শহর/ঠিকানা দেখানোর পছন্দ।": "Preference to show your city/address on your public profile.", "সদস্য অনুসন্ধানে পাওয়া যাবে": "Discoverable in member search"});
 
+
+function getUiLocale() {
+  return uiLanguage === "en" ? "en-US" : "bn-BD";
+}
+
 function translateText(value) {
   if (uiLanguage !== "en" || typeof value !== "string" || !/[\u0980-\u09FF]/.test(value)) return value;
   if (Object.prototype.hasOwnProperty.call(EN, value)) return EN[value];
@@ -1641,7 +1654,7 @@ function header(title, left, right) {
 
 function addMsg(box, m) {
   const mine = m.user_id === me.id;
-  const t = new Date(m.created_at).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" });
+  const t = new Date(m.created_at).toLocaleTimeString(getUiLocale(), { hour: "2-digit", minute: "2-digit" });
   const bubble = el("div", { className: "m" + (mine ? " me" : "") },
     el("small", { textContent: (mine ? "আমি" : m.name) + " · " + t, rawText: true }),
     el("span", { textContent: m.body, rawText: true }));
@@ -1907,12 +1920,36 @@ async function dashView() {
   if (isSuperAdmin(me)) grid.append(tile("👑", "Super Admin Console", superAdminConsole), tile("🧪", "Bilingual Test Panel", bilingualTestPanel));
   const info = el("p", { className: "empty", textContent: "…" });
   body.append(grid, info);
-  const { data: gs } = await sb.from("groups").select("*");
-  info.textContent = gs && gs.length ? "আপনার গ্রুপ: " + gs.length + "টি" : "আপনাকে এখনো কোনো গ্রুপে যোগ করা হয়নি";
+  const { data: gs, error: groupLoadError } = await sb.from("groups").select("*");
+  info.textContent = groupLoadError
+    ? "গ্রুপের অনুমতি যাচাই করা যায়নি। পরে আবার চেষ্টা করুন।"
+    : gs && gs.length
+      ? "আপনার অনুমোদিত গ্রুপ: " + gs.length + "টি"
+      : "Super Admin আপনাকে কোনো গ্রুপে যুক্ত না করা পর্যন্ত গ্রুপ দেখা যাবে না।";
   if (hasAdminAccess(me)) {
-    const [{ data: p }, { data: r }] = await Promise.all([sb.from("profiles").select("id").eq("approved", false), sb.from("reset_requests").select("status")]);
-    const n = (p || []).length + (r || []).filter(x => x.status !== "done").length;
-    if (n) body.insertBefore(el("div", { className: "alert", textContent: n + "টি কাজ অপেক্ষায় (অনুমোদন বা পাসওয়ার্ড অনুরোধ)। দেখতে চাপুন।", onclick: adminView }), grid);
+    // Password-reset requests are Super Admin-only and are not counted in the Admin dashboard.
+    const { data: p } = await sb.from("profiles").select("id").eq("approved", false);
+    const n = (p || []).length;
+    if (n) {
+      const pendingNotice = el("button", {
+        type: "button",
+        className: "alert",
+        style: "display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;",
+        textContent: n + "টি সদস্য অনুমোদনের অপেক্ষায়। দেখতে চাপুন।"
+      });
+      pendingNotice.addEventListener("click", async () => {
+        pendingNotice.disabled = true;
+        pendingNotice.textContent = "অপেক্ষমাণ কাজগুলো খোলা হচ্ছে…";
+        try {
+          await adminView();
+        } catch (err) {
+          pendingNotice.disabled = false;
+          pendingNotice.textContent = n + "টি কাজ অপেক্ষায় (অনুমোদন বা পাসওয়ার্ড অনুরোধ)। দেখতে চাপুন।";
+          showAlert("অ্যাডমিন প্যানেল খোলা যায়নি: " + (err && err.message ? err.message : "অজানা সমস্যা হয়েছে।"));
+        }
+      });
+      body.insertBefore(pendingNotice, grid);
+    }
   }
 }
 
@@ -2116,7 +2153,7 @@ async function groupsView() {
       .then(({ data }) => {
         const m = data && data[0];
         preview.textContent = m ? (m.name || "সদস্য") + ": " + m.body : "এখনো কোনো মেসেজ নেই — কথা শুরু করুন";
-        if (m && m.created_at) time.textContent = new Date(m.created_at).toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
+        if (m && m.created_at) time.textContent = new Date(m.created_at).toLocaleDateString(getUiLocale(), { day: "numeric", month: "short" });
       });
   }
   renderFilter();
@@ -2247,6 +2284,18 @@ async function groupDetailsView(g) {
 }
 
 async function chatView(g) {
+  // Members can open a group only after Super Admin has approved them and
+  // explicitly added their account to that group's membership list.
+  if (!hasAdminAccess(me)) {
+    const [{ data: approved, error: approvedError }, { data: isMember, error: memberError }] = await Promise.all([
+      sb.rpc("gc_is_approved_member"),
+      sb.rpc("gc_is_group_member", { p_group_id: g.id })
+    ]);
+    if (approvedError || memberError || approved !== true || isMember !== true) {
+      showAlert("এই গ্রুপে প্রবেশের অনুমতি নেই। Super Admin-এর অনুমোদন ও গ্রুপে সদস্য হিসেবে যুক্ত হওয়ার অপেক্ষা করুন।");
+      return groupsView();
+    }
+  }
   if (channel) { sb.removeChannel(channel); channel = null; }
   const box = el("div", { id: "msgs" });
   const searchInput = el("input", { type:"search", placeholder:"মেসেজ, শব্দ বা সদস্যের নাম খুঁজুন…", "aria-label":"মেসেজ খুঁজুন" });
@@ -2334,7 +2383,7 @@ async function chatView(g) {
     }
     shown.forEach(m => {
       const mine = m.user_id === me.id;
-      const t = m.created_at ? new Date(m.created_at).toLocaleTimeString("bn-BD", { hour:"2-digit", minute:"2-digit" }) : "এখন";
+      const t = m.created_at ? new Date(m.created_at).toLocaleTimeString(getUiLocale(), { hour:"2-digit", minute:"2-digit" }) : "এখন";
       const bubble = el("div", { className:"m" + (mine ? " me" : "") + (pinnedId === m.id ? " pinned" : "") });
       bubble.append(el("small", { textContent:(mine ? "আমি" : (m.name || "সদস্য")) + " · " + t }));
       if (m.reply_preview) bubble.append(el("div", { className:"reply-quote", textContent:"↩ " + m.reply_preview }));
@@ -2350,7 +2399,7 @@ async function chatView(g) {
         el("button", { type:"button", textContent:"↩ Reply", onclick:() => setReply(m) }),
         el("button", { type:"button", textContent:"😊 React", onclick:() => { const choice=showPrompt("রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏", "👍"); if(choice && choice.trim()){ localReactions[m.id]=localReactions[m.id]||[]; if(!localReactions[m.id].includes(choice.trim())) localReactions[m.id].push(choice.trim()); renderMessages(); } } }),
         el("button", { type:"button", textContent:pinnedId===m.id?"পিন সরান":"📌 Pin", onclick:() => { pinnedId=pinnedId===m.id?null:m.id; renderMessages(); } }),
-        el("button", { type:"button", textContent:"↗ Forward", onclick:async () => { const target=showPrompt("কোন গ্রুপে ফরওয়ার্ড করবেন? গ্রুপ ID লিখুন:", String(g.id)); if(!target) return; const targetId=Number(target); if(!Number.isFinite(targetId)) return showAlert("সঠিক Group ID দিন।"); const {data:targetGroup}=await sb.from("groups").select("*").eq("id",targetId).single(); if(!targetGroup) return showAlert("গ্রুপ পাওয়া যায়নি।"); const {error}=await sb.from("messages").insert({group_id:targetId,body:"↗ ফরওয়ার্ডেড মেসেজ: "+m.body,name:me.name}); if(error) showAlert("ফরওয়ার্ড করা যায়নি: "+error.message); else showAlert("মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।"); } }),
+        el("button", { type:"button", textContent:"↗ Forward", onclick:async () => { const target=showPrompt("কোন গ্রুপে ফরওয়ার্ড করবেন? গ্রুপ ID লিখুন:", String(g.id)); if(!target) return; const targetId=Number(target); if(!Number.isFinite(targetId)) return showAlert("সঠিক Group ID দিন।"); const {data:targetGroup,error:groupError}=await sb.from("groups").select("*").eq("id",targetId).single(); if(groupError || !targetGroup) return showAlert("গ্রুপ পাওয়া যায়নি অথবা আপনার প্রবেশাধিকার নেই।"); const {data:{user},error:authError}=await sb.auth.getUser(); if(authError || !user) return showAlert("আপনার লগইন সেশন পাওয়া যায়নি। আবার লগইন করুন।"); const {error}=await sb.from("messages").insert({group_id:targetId,user_id:user.id,body:"↗ ফরওয়ার্ডেড মেসেজ: "+m.body,name:me.name}).select("*").single(); if(error) showAlert("ফরওয়ার্ড করা যায়নি: "+error.message); else showAlert("মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।"); } }),
         el("button", { type:"button", textContent:"কপি", onclick:() => { if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(m.body).then(()=>showAlert("মেসেজ কপি হয়েছে।")).catch(()=>showPrompt("মেসেজ কপি করুন",m.body)); else showPrompt("মেসেজ কপি করুন",m.body); } })
       );
       if (mine) {
@@ -2387,45 +2436,31 @@ async function chatView(g) {
   composerInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
   form.onsubmit = async e => {
     e.preventDefault();
-    
-const body = composerInput.value.trim();
-if (!body || send.disabled) return;
-
-send.disabled = true;
-send.setAttribute("aria-busy", "true");
-
-try {
-  const finalBody = replyTo
-    ? "↩ " + (replyTo.name || "সদস্য") + ": " +
-      String(replyTo.body || "").slice(0, 100) + "\n\n" + body
-    : body;
-
-  // Verify the currently authenticated user
-  const { data: { user }, error: authError } = await sb.auth.getUser();
-
-  if (authError || !user) {
-    showAlert("আপনার লগইন সেশন পাওয়া যায়নি। আবার লগইন করুন।");
-    return;
-  }
-
-  const payload = {
-    group_id: g.id,
-    user_id: user.id,
-    body: finalBody,
-    name: me.name
-  };
-
-  const { data: sentMessage, error } = await sb
-    .from("messages")
-    .insert(payload)
-    .select("*")
-    .single();
-
-  if (error) {
-    showAlert("মেসেজ পাঠানো যায়নি: " + (error.message || "অজানা সমস্যা"));
-    return;
-  }
-
+    const body = composerInput.value.trim();
+    if (!body || send.disabled) return;
+    send.disabled = true;
+    send.setAttribute("aria-busy", "true");
+    try {
+      const finalBody = replyTo
+        ? "↩ " + (replyTo.name || "সদস্য") + ": " + String(replyTo.body || "").slice(0, 100) + "\n\n" + body
+        : body;
+      // Always bind the message author to the authenticated Supabase user.
+      const { data: { user }, error: authError } = await sb.auth.getUser();
+      if (authError || !user || user.id !== me.id) {
+        showAlert("আপনার লগইন সেশন যাচাই করা যায়নি। আবার লগইন করুন।");
+        return;
+      }
+      const payload = {
+        group_id: g.id,
+        user_id: user.id,
+        body: finalBody,
+        name: me.name
+      };
+      const { data: sentMessage, error } = await sb.from("messages").insert(payload).select("*").single();
+      if (error) {
+        showAlert("মেসেজ পাঠানো যায়নি: " + (error.message || "অজানা সমস্যা"));
+        return;
+      }
       if (!sentMessage) {
         showAlert("মেসেজ পাঠানোর নিশ্চিত উত্তর পাওয়া যায়নি। আবার চেষ্টা করার আগে মেসেজটি তালিকায় এসেছে কি না দেখুন।");
         return;
@@ -2452,19 +2487,51 @@ try {
     }
   };
   app.replaceChildren(header(g.name, el("button", { textContent:"←", onclick:groupsView }), el("span", { className:"inline", style:"align-items:center" }, noticeButton(), el("button", { textContent:"গ্রুপের তথ্য", className:"alt", onclick:() => groupDetailsView(g) }))), shell);
+  let initialMessagesLoading = true;
+  const realtimeQueue = [];
+  const realtimeStatus = el("small", { className:"v25-realtime-status", textContent:"লাইভ সংযোগ হচ্ছে…" });
+  const chatContext = shell.querySelector(".chat-context");
+  if (chatContext) chatContext.append(" · ", realtimeStatus);
+
+  const applyRealtimeMessage = payload => {
+    const incoming = payload && payload.new;
+    if (!incoming || String(incoming.group_id) !== String(g.id)) return;
+    const empty = box.querySelector(".chat-empty");
+    if (empty) empty.remove();
+    if (!messages.some(m => String(m.id) === String(incoming.id))) {
+      messages.push(incoming);
+      renderMessages();
+    }
+    if (String(incoming.user_id) !== String(me.id)) {
+      addLocalNotification({type:"message",title:(incoming.name||"একজন সদস্য")+" নতুন মেসেজ পাঠিয়েছেন",body:(g.name?g.name+" · ":"")+incoming.body,group_id:g.id});
+    }
+  };
+
+  // Subscribe before fetching history so messages arriving during the fetch are not missed.
+  channel = sb.channel("g"+g.id)
+    .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, payload => {
+      if (initialMessagesLoading) realtimeQueue.push(payload);
+      else applyRealtimeMessage(payload);
+    })
+    .subscribe(status => {
+      const statusText = status === "SUBSCRIBED" ? "লাইভ সংযুক্ত" :
+        (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "লাইভ সংযোগ বিচ্ছিন্ন" : "লাইভ সংযোগ হচ্ছে…");
+      realtimeStatus.textContent = translateText(statusText);
+      realtimeStatus.dataset.status = status;
+    });
+
   const {data,error}=await sb.from("messages").select("*").eq("group_id",g.id).order("created_at").limit(200);
-  if(error) box.append(el("p",{className:"chat-empty",textContent:"মেসেজ লোড করা যায়নি। আবার চেষ্টা করুন।"}));
-  else {
-    messages=data||[];
+  if(error) {
+    box.append(el("p",{className:"chat-empty",textContent:"মেসেজ লোড করা যায়নি। আবার চেষ্টা করুন।"}));
+  } else {
+    messages = data || [];
     const senders=[...new Map(messages.map(m=>[String(m.user_id),{id:String(m.user_id),name:m.name||"সদস্য"}])).values()];
     senders.forEach(person=>senderFilter.append(el("option",{value:person.id,textContent:person.name,rawText:true})));
     renderMessages();renderLocalFiles();
   }
-  channel=sb.channel("g"+g.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id},p=>{
-    const empty=box.querySelector(".chat-empty");if(empty)empty.remove();
-    if(!messages.some(m=>m.id===p.new.id)){messages.push(p.new);renderMessages();}
-    if(p.new.user_id!==me.id)addLocalNotification({type:"message",title:(p.new.name||"একজন সদস্য")+" নতুন মেসেজ পাঠিয়েছেন",body:(g.name?g.name+" · ":"")+p.new.body,group_id:g.id});
-  }).subscribe();
+  initialMessagesLoading = false;
+  const queued = realtimeQueue.splice(0);
+  queued.forEach(applyRealtimeMessage);
   composerInput.focus({preventScroll:true});
 }
 
@@ -2577,10 +2644,10 @@ function auditTrailView(selectedGroup=null) {
     const rows=scoped().filter(x=>{const hay=[x.action,x.detail,x.actor,x.groupName].join(" ").toLocaleLowerCase();const age=now-new Date(x.createdAt).getTime();return (!q||hay.includes(q))&&(cat==="all"||x.category===cat)&&(r==="all"||(r==="today"?new Date(x.createdAt).toDateString()===new Date().toDateString():age<=Number(r)*86400000));});
     summary.replaceChildren(el("span",{textContent:"মোট লগ: "+scoped().length}),el("span",{textContent:"ফিল্টারে পাওয়া: "+rows.length}));count.textContent=rows.length+"টি কার্যক্রম";list.replaceChildren();
     if(!rows.length){list.append(el("div",{className:"audit-empty",textContent:"এই ফিল্টারে কোনো কার্যক্রম নেই। Demo role বা moderation action করলে এখানে দেখা যাবে।"}));return;}
-    rows.forEach(x=>{const dt=new Date(x.createdAt);list.append(el("div",{className:"audit-item"},el("div",{className:"audit-icon",textContent:iconFor(x.category)}),el("div",{className:"audit-copy"},el("b",{textContent:x.action}),el("p",{textContent:x.detail}),el("small",{textContent:x.actor+" · "+x.groupName+" · "+dt.toLocaleString("bn-BD")}),el("div",{},el("span",{className:"audit-tag",textContent:x.category.toUpperCase()})))));});
+    rows.forEach(x=>{const dt=new Date(x.createdAt);list.append(el("div",{className:"audit-item"},el("div",{className:"audit-icon",textContent:iconFor(x.category)}),el("div",{className:"audit-copy"},el("b",{textContent:x.action}),el("p",{textContent:x.detail}),el("small",{textContent:x.actor+" · "+x.groupName+" · "+dt.toLocaleString(getUiLocale())}),el("div",{},el("span",{className:"audit-tag",textContent:x.category.toUpperCase()})))));});
   };
   [search,category,range].forEach(x=>x.addEventListener("input",draw));
-  exportBtn.onclick=()=>{const q=search.value.trim().toLocaleLowerCase();const cat=category.value;const r=range.value;const now=Date.now();const rows=scoped().filter(x=>{const hay=[x.action,x.detail,x.actor,x.groupName].join(" ").toLocaleLowerCase();const age=now-new Date(x.createdAt).getTime();return (!q||hay.includes(q))&&(cat==="all"||x.category===cat)&&(r==="all"||(r==="today"?new Date(x.createdAt).toDateString()===new Date().toDateString():age<=Number(r)*86400000));});const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv='\ufeff'+[['সময়','গ্রুপ','ক্যাটাগরি','কার্যক্রম','বিবরণ','কর্তা'],...rows.map(x=>[new Date(x.createdAt).toLocaleString("bn-BD"),x.groupName,x.category,x.action,x.detail,x.actor])].map(a=>a.map(esc).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=el('a',{href:url,download:'group-chat-audit-demo.csv'});document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);};
+  exportBtn.onclick=()=>{const q=search.value.trim().toLocaleLowerCase();const cat=category.value;const r=range.value;const now=Date.now();const rows=scoped().filter(x=>{const hay=[x.action,x.detail,x.actor,x.groupName].join(" ").toLocaleLowerCase();const age=now-new Date(x.createdAt).getTime();return (!q||hay.includes(q))&&(cat==="all"||x.category===cat)&&(r==="all"||(r==="today"?new Date(x.createdAt).toDateString()===new Date().toDateString():age<=Number(r)*86400000));});const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv='\ufeff'+[['সময়','গ্রুপ','ক্যাটাগরি','কার্যক্রম','বিবরণ','কর্তা'],...rows.map(x=>[new Date(x.createdAt).toLocaleString(getUiLocale()),x.groupName,x.category,x.action,x.detail,x.actor])].map(a=>a.map(esc).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=el('a',{href:url,download:'group-chat-audit-demo.csv'});document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);};
   draw();
   pane.append(el("p",{className:"admin-note",textContent:"DEMO ONLY: এই Activity Log শুধু বর্তমান ব্রাউজার পেজের মেমোরিতে থাকে। পেজ রিফ্রেশ/বন্ধ করলে লগ মুছে যাবে। এটি Security Audit Log নয় এবং Backend, Database বা RLS-এ কোনো রেকর্ড তৈরি করে না।"}));
 }
@@ -2639,7 +2706,7 @@ function groupNoticeCenter(group){
   const history=el("section",{className:"notice-panel"});history.append(el("h3",{textContent:"📋 Announcement Board & History"}));
   const filter=el("select");[["all","সব নোটিশ"],["প্রকাশিত","প্রকাশিত"],["নির্ধারিত","নির্ধারিত"],["আর্কাইভ","আর্কাইভ"]].forEach(([v,t])=>filter.append(el("option",{value:v,textContent:t})));
   const noticeList=el("div");history.append(filter,noticeList);pane.append(history);
-  function drawNotices(){noticeList.replaceChildren();const rows=notices.filter(n=>filter.value==="all"||n.status===filter.value);if(!rows.length){noticeList.append(el("p",{className:"empty",textContent:"এই তালিকায় কোনো নোটিশ নেই।"}));return;}rows.forEach(n=>{const status=el("span",{className:"notice-chip"+(n.priority==="Urgent"?" high":n.priority==="High"?" warn":""),textContent:n.status+(n.pinned?" · 📌 Pinned":"")});const meta=el("div",{className:"notice-meta"},el("span",{textContent:n.category}),el("span",{textContent:"Priority: "+n.priority}),el("span",{textContent:new Date(n.createdAt).toLocaleString("bn-BD")}));const card=el("article",{className:"notice-card"},status,el("h4",{textContent:n.title,rawText:true}),el("p",{textContent:n.body,rawText:true}),meta);if(n.status==="নির্ধারিত"&&n.schedule)card.append(el("small",{textContent:"নির্ধারিত সময়: "+n.schedule}));if(isAdmin){const actions=el("div",{className:"notice-actions"});actions.append(el("button",{className:"line",textContent:n.pinned?"📌 Unpin":"📌 Pin",onclick:()=>{n.pinned=!n.pinned;recordAuditDemo(group,"settings",n.pinned?"নোটিশ Pin":"নোটিশ Unpin",n.title);drawNotices();}}));if(n.status!=="আর্কাইভ")actions.append(el("button",{className:"line",textContent:"Archive",onclick:()=>{n.status="আর্কাইভ";recordAuditDemo(group,"settings","নোটিশ Archive",n.title);drawNotices();}}));else actions.append(el("button",{className:"line",textContent:"পুনরুদ্ধার",onclick:()=>{n.status="প্রকাশিত";drawNotices();}}));card.append(actions);}noticeList.append(card);});}
+  function drawNotices(){noticeList.replaceChildren();const rows=notices.filter(n=>filter.value==="all"||n.status===filter.value);if(!rows.length){noticeList.append(el("p",{className:"empty",textContent:"এই তালিকায় কোনো নোটিশ নেই।"}));return;}rows.forEach(n=>{const status=el("span",{className:"notice-chip"+(n.priority==="Urgent"?" high":n.priority==="High"?" warn":""),textContent:n.status+(n.pinned?" · 📌 Pinned":"")});const meta=el("div",{className:"notice-meta"},el("span",{textContent:n.category}),el("span",{textContent:"Priority: "+n.priority}),el("span",{textContent:new Date(n.createdAt).toLocaleString(getUiLocale())}));const card=el("article",{className:"notice-card"},status,el("h4",{textContent:n.title,rawText:true}),el("p",{textContent:n.body,rawText:true}),meta);if(n.status==="নির্ধারিত"&&n.schedule)card.append(el("small",{textContent:"নির্ধারিত সময়: "+n.schedule}));if(isAdmin){const actions=el("div",{className:"notice-actions"});actions.append(el("button",{className:"line",textContent:n.pinned?"📌 Unpin":"📌 Pin",onclick:()=>{n.pinned=!n.pinned;recordAuditDemo(group,"settings",n.pinned?"নোটিশ Pin":"নোটিশ Unpin",n.title);drawNotices();}}));if(n.status!=="আর্কাইভ")actions.append(el("button",{className:"line",textContent:"Archive",onclick:()=>{n.status="আর্কাইভ";recordAuditDemo(group,"settings","নোটিশ Archive",n.title);drawNotices();}}));else actions.append(el("button",{className:"line",textContent:"পুনরুদ্ধার",onclick:()=>{n.status="প্রকাশিত";drawNotices();}}));card.append(actions);}noticeList.append(card);});}
   filter.onchange=drawNotices;drawNotices();
   if(isAdmin) pane.append(el("button",{className:"line",style:"width:100%;margin:8px 0",textContent:"📬 Announcement Delivery Status",onclick:()=>announcementDeliveryView(group)}));
   pane.append(el("p",{className:"admin-note",textContent:"DEMO ONLY: Rules ও Announcement এই পেজের মেমোরিতে থাকে। Scheduled Notice স্বয়ংক্রিয়ভাবে প্রকাশ হয় না; Pin/Archive/Publish-ও সার্ভারে সংরক্ষিত নয়। প্রকৃত সদস্যভিত্তিক অনুমতি, Push Notification, সময়মতো প্রকাশ ও স্থায়ী ইতিহাস Backend ধাপে যুক্ত হবে।"}));
@@ -2682,7 +2749,7 @@ function announcementDeliveryView(group){
   pane.append(el("div",{className:"np-hero"},el("small",{textContent:"ANNOUNCEMENT DELIVERY · DEMO"}),el("h2",{textContent:"ঘোষণা পৌঁছানোর অবস্থা"}),el("p",{textContent:group.name+" · প্রাপকের তালিকা ও নমুনা Delivery Status"})));
   const box=el("section",{className:"np-panel"});box.append(el("h3",{textContent:"📬 Delivery Activity"}));
   if(!rows.length)box.append(el("p",{className:"empty",textContent:"এখনো কোনো প্রকাশিত ঘোষণার Demo delivery record নেই।"}));
-  rows.forEach(x=>box.append(el("div",{className:"np-delivery"},el("div",{},el("b",{textContent:x.recipient,rawText:true}),el("small",{textContent:x.title+" · "+new Date(x.createdAt).toLocaleString("bn-BD"),rawText:true})),el("span",{className:"np-status"+(x.status.startsWith("দেখানো")?" ok":" warn"),textContent:x.status}))));
+  rows.forEach(x=>box.append(el("div",{className:"np-delivery"},el("div",{},el("b",{textContent:x.recipient,rawText:true}),el("small",{textContent:x.title+" · "+new Date(x.createdAt).toLocaleString(getUiLocale()),rawText:true})),el("span",{className:"np-status"+(x.status.startsWith("দেখানো")?" ok":" warn"),textContent:x.status}))));
   pane.append(box,el("p",{className:"np-note",textContent:"DEMO ONLY: এগুলো বাস্তব delivery receipt নয়। সদস্য তালিকা নমুনা, কোনো Push/SMS/Email পাঠানো হয়নি। প্রকৃত Delivered/Read status Backend ও Notification Provider যুক্ত হলে পাওয়া যাবে।"}));
   app.replaceChildren(header("📬 Announcement Delivery",el("button",{textContent:"←",onclick:()=>groupNoticeCenter(group)}),noticeButton()),pane,nav("home"));
 }
@@ -2730,7 +2797,7 @@ async function superAdminConsole() {
         el("b", { textContent: row.action === "admin_granted" ? "Admin নিয়োগ" : "Admin পদ বাতিল" }),
         el("small", { textContent: "Target: " + row.target_user_id }),
         el("small", { textContent: "পরিবর্তন: " + row.old_role + " → " + row.new_role }),
-        el("small", { textContent: "সময়: " + new Date(row.created_at).toLocaleString("bn-BD") })
+        el("small", { textContent: "সময়: " + new Date(row.created_at).toLocaleString(getUiLocale()) })
       ));
     });
   };
@@ -2820,48 +2887,69 @@ function adminView() {
   };
   app.replaceChildren(header("অ্যাডমিন", el("button", { textContent: "←", onclick: dashView })),
     el("div", { className: "pane" },
-      el("h3", { textContent: "পাসওয়ার্ড রিসেট অনুরোধ" }), reqs,
+      el("h3", { textContent: "পাসওয়ার্ড রিসেট — নিরাপত্তা অবস্থা" }), reqs,
       el("h3", { textContent: "অনুমোদনের অপেক্ষায়" }), pend,
       el("h3", { textContent: "নতুন গ্রুপ" }),
       el("div", { className: "inline" }, inp, el("button", { textContent: "বানান", onclick: mk })),
       el("h3", { textContent: "গ্রুপসমূহ" }), gl));
   const empty = () => [el("small", { textContent: "কেউ নেই" })];
   async function load() {
-    const { data: rq } = await sb.from("reset_requests").select("*").order("created_at", { ascending: false });
-    const open = (rq || []).filter(r => r.status !== "done");
-    reqs.replaceChildren(...(open.length ? open.map(r => {
-      const acts = el("div", { className: "acts" },
-        el("button", { textContent: r.token ? "নতুন লিংক" : "লিংক তৈরি করুন", onclick: async () => {
-          const { error } = await sb.rpc("admin_make_reset", { rid: r.id });
-          if (error) showAlert(error.message); else load(); } }));
-      const kids = [el("b", { textContent: r.email, rawText:true }),
-        el("small", { textContent: "মোবাইল: " + r.phone + " · জন্মতারিখ: " + r.dob }),
-        el("span", { className: "badge " + (r.matched ? "ok" : "bad"), textContent: r.matched ? "তথ্য মিলেছে" : "তথ্য মেলেনি" })];
-      if (r.token) {
-        const link = lk(r.token);
-        kids.push(el("small", { textContent: link }));
-        acts.append(el("button", { className: "alt", textContent: "কপি", onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = "কপি হয়েছে").catch(() => showPrompt("লিংক কপি করুন", link)) }));
-        if (!READY) acts.append(el("button", { className: "alt", textContent: "খুলে দেখুন", onclick: () => resetView(r.token) }));
-      }
-      acts.append(el("button", { className: "alt", textContent: "মুছুন", onclick: async () => { await sb.from("reset_requests").delete().eq("id", r.id); load(); } }));
-      return el("div", { className: "card" }, ...kids, acts);
-    }) : empty()));
-    const { data: ps } = await sb.from("profiles").select("*").eq("approved", false);
-    pend.replaceChildren(...(ps && ps.length ? ps.map(p => el("div", { className: "card" },
-      el("b", { textContent: p.name, rawText:true }),
-      el("small", { textContent: "মোবাইল: " + (p.phone || "-") + " · জন্মতারিখ: " + (p.dob || "-") }),
-      el("small", { textContent: "ঠিকানা: " + (p.address || "-") + " · " + (p.email || "") }),
-      el("div", { className: "acts" }, el("button", { textContent: "অনুমোদন", onclick: async () => { await sb.from("profiles").update({ approved: true }).eq("id", p.id); load(); } }))))
-      : empty()));
+    // Reset-request administration is intentionally disabled here.
+    // The secure Super Admin-only Edge Function has not yet been deployed.
+    reqs.replaceChildren(el("p", { className:"empty", textContent:
+      isSuperAdmin(me)
+        ? "Password Reset Backend এখনো নিরাপদভাবে Deploy হয়নি। তাই এখানে অনুরোধ দেখা বা Reset Link তৈরি করা বন্ধ রাখা হয়েছে।"
+        : "Password Reset অনুরোধ পরিচালনার অনুমতি শুধু Super Admin-এর।"
+    }));
+    const { data: ps, error: pendingError } = await sb.from("profiles").select("id,name,phone,dob,address,email,role,approved").eq("approved", false).order("created_at", { ascending: true });
+    if (pendingError) {
+      pend.replaceChildren(el("p", { className: "empty", textContent: "অপেক্ষমাণ সদস্য লোড করা যায়নি: " + pendingError.message }));
+    } else {
+      pend.replaceChildren(...(ps && ps.length ? ps.map(p => {
+        const card = el("div", { className: "card" },
+          el("b", { textContent: p.name || "নাম নেই", rawText:true }),
+          el("small", { textContent: "মোবাইল: " + (p.phone || "-") + " · জন্মতারিখ: " + (p.dob || "-") }),
+          el("small", { textContent: "ঠিকানা: " + (p.address || "-") + " · " + (p.email || "") }));
+        if (me && me.role === "super_admin" && p.role === "member") {
+          const approveBtn = el("button", { textContent: "অনুমোদন", onclick: async () => {
+            if (!showConfirm((p.name || "এই সদস্য") + " (" + p.id + ")-কে সদস্য হিসেবে অনুমোদন করবেন?")) return;
+            approveBtn.disabled = true;
+            approveBtn.textContent = "অনুমোদন হচ্ছে…";
+            try {
+              const { error } = await sb.rpc("gc_approve_member", { p_user_id: p.id });
+              if (error) {
+                showAlert("অনুমোদন ব্যর্থ: " + error.message);
+                approveBtn.disabled = false;
+                approveBtn.textContent = "অনুমোদন";
+                return;
+              }
+              showAlert("সদস্য সফলভাবে অনুমোদিত হয়েছে।");
+              await load();
+            } catch (err) {
+              showAlert("অনুমোদন ব্যর্থ: " + (err && err.message ? err.message : "অজানা সমস্যা হয়েছে।"));
+              approveBtn.disabled = false;
+              approveBtn.textContent = "অনুমোদন";
+            }
+          }});
+          card.append(el("div", { className: "acts" }, approveBtn));
+        } else {
+          card.append(el("small", { textContent: me && me.role === "admin" ? "সদস্য অনুমোদনের জন্য Super Admin প্রয়োজন।" : "এই সদস্যকে অনুমোদন করার অনুমতি নেই।" }));
+        }
+        return card;
+      }) : empty()));
+    }
     const { data: gs } = await sb.from("groups").select("*").order("created_at");
     gl.replaceChildren(...(gs || []).map(g => el("div", { className: "row" },
       el("b", { textContent: g.name }),
-      el("button", { textContent: "সদস্য", onclick: () => membersView(g) }))));
+      isSuperAdmin(me)
+        ? el("button", { textContent: "সদস্য অনুমোদন ও যুক্ত করুন", onclick: () => membersView(g) })
+        : el("small", { textContent: "সদস্য যুক্ত করার অনুমতি শুধু Super Admin-এর" }))));
   }
   load();
 }
 
 async function membersView(g) {
+  if (!isSuperAdmin(me)) return showAlert("শুধু Super Admin সদস্যদের গ্রুপে যুক্ত বা অপসারণ করতে পারবেন।");
   const box = el("div", { className: "pane" });
   app.replaceChildren(header(g.name + " — সদস্য", el("button", { textContent: "←", onclick: adminView })), box);
   const [{ data: ps }, { data: ms }] = await Promise.all([
@@ -2956,6 +3044,8 @@ Object.assign(EN, {
   "🪪 আমার Member ID": "🪪 My Member ID"
 });
 
+// V2.5.27: make the home-page pending-work notice a real button with visible loading and error feedback.
+// V2.5.26: route pending-member approval through the Super Admin RPC; surface permission/errors and prevent silent failure.
 // V2.5.25: Super Admin-only in-app bilingual test panel for iPhone Safari; no console required.
 // V2.5.24: user-content protection and full UI language-switch audit.
 // Adds non-destructive checks for the exact el() rendering boundary.
@@ -3016,7 +3106,7 @@ window.runBilingualSelfTests = function () {
   const passed = results.filter(x => x.pass).length;
   const failed = results.length - passed;
   console.table(results);
-  return { version: "V2.5.25", passed, failed, total: results.length, results };
+  return { version: "V2.5.29", passed, failed, total: results.length, results };
 };
 
 </script>
