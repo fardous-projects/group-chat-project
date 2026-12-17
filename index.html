@@ -2298,8 +2298,33 @@ async function groupDetailsView(g) {
     avatar({name:m.name || "সদস্য"}),
     el("div", {}, el("b", { textContent:m.name || "সদস্য", rawText: true }), el("small", { textContent:m.member_id || "গ্রুপ সদস্য" })) )));
   const actions = el("div", { className:"acts" });
-  if (hasAdminAccess(me)) actions.append(el("button", { textContent:"সদস্য আমন্ত্রণ", onclick:() => inviteGroupView(g) }), el("button", { className:"line", textContent:"সদস্য ব্যবস্থাপনা", onclick:() => membersView(g) }), el("button", { className:"line", textContent:"🛡️ Admin Dashboard", onclick:() => groupAdminDashboard(g) }), el("button", { className:"line", textContent:"📢 Rules & Announcements", onclick:() => groupNoticeCenter(g) }));
-  actions.append(el("button", { className:"line", textContent:"চ্যাটে ফিরে যান", onclick:() => chatView(g) }));
+  if (g.is_archived) {
+    pane.append(el("div", { className:"gc-note", style:"border:1px solid #d69e36;background:#fff8e7;color:#704b00", textContent:"📦 এই গ্রুপটি Archive করা আছে। পুরোনো মেসেজ ও সদস্য সংরক্ষিত রয়েছে; নতুন মেসেজ পাঠানো বন্ধ।" }));
+  }
+  if (hasAdminAccess(me)) {
+    actions.append(el("button", { textContent:"সদস্য আমন্ত্রণ", disabled:!!g.is_archived, onclick:() => inviteGroupView(g) }), el("button", { className:"line", textContent:"সদস্য ব্যবস্থাপনা", disabled:!!g.is_archived, onclick:() => membersView(g) }), el("button", { className:"line", textContent:"🛡️ Admin Dashboard", onclick:() => groupAdminDashboard(g) }), el("button", { className:"line", textContent:"📢 Rules & Announcements", disabled:!!g.is_archived, onclick:() => groupNoticeCenter(g) }));
+    const archiveAction = el("button", { className:"line", style:"width:100%;margin-top:10px;border-color:#c58a24;color:#8a5a00", textContent:g.is_archived ? "↩️ গ্রুপ Restore করুন" : "📦 গ্রুপ Archive করুন" });
+    archiveAction.onclick = async () => {
+      if (g.is_archived) {
+        if (!showConfirm("এই গ্রুপটি Restore করবেন? Restore হলে সদস্যরা আবার নতুন মেসেজ পাঠাতে পারবেন।")) return;
+        archiveAction.disabled = true;
+        const { error } = await sb.rpc("gc_restore_group", { p_group_id:Number(g.id) });
+        if (error) { archiveAction.disabled=false; showAlert("Restore করা যায়নি: "+error.message); return; }
+        showAlert("গ্রুপ সফলভাবে Restore হয়েছে।");
+      } else {
+        if (!showConfirm("আপনি কি ‘"+g.name+"’ গ্রুপটি Archive করতে চান? পুরোনো মেসেজ ও সদস্য মুছে যাবে না; নতুন মেসেজ পাঠানো বন্ধ হবে।")) return;
+        archiveAction.disabled = true;
+        const { error } = await sb.rpc("gc_archive_group", { p_group_id:Number(g.id) });
+        if (error) { archiveAction.disabled=false; showAlert("Archive করা যায়নি: "+error.message); return; }
+        showAlert("গ্রুপ সফলভাবে Archive হয়েছে। মেসেজ ও সদস্য সংরক্ষিত আছে।");
+      }
+      const { data: refreshed, error: refreshError } = await sb.from("groups").select("*").eq("id",g.id).single();
+      if (refreshError || !refreshed) { showAlert("স্ট্যাটাস আপডেট হয়েছে, তবে গ্রুপের নতুন তথ্য লোড করা যায়নি।"); groupsView(); return; }
+      groupDetailsView(refreshed);
+    };
+    actions.append(archiveAction);
+  }
+  actions.append(el("button", { className:"line", textContent:"চ্যাটে ফিরে যান", disabled:!!g.is_archived, onclick:() => chatView(g) }));
   pane.append(cover, info, section("গ্রুপ সেটিংস"), settings, section("সদস্য তালিকা", el("span", { className:"notice-count", textContent:visibleMembers.length + " জন" })), memberBox, actions,
     el("div", { className:"group-demo-note", textContent:"নোট: এই সংস্করণে মিউট ও মেসেজ প্রিভিউ সেটিংস শুধু বর্তমান পেজের ডেমো পছন্দ। গ্রুপের নাম/বিবরণ সম্পাদনা, ভূমিকা, যোগ/বহিষ্কার এবং স্থায়ী সেটিংস পরবর্তী Backend ধাপে নিরাপদভাবে যুক্ত হবে।" }));
   app.replaceChildren(header("গ্রুপের বিবরণ", el("button", { textContent:"←", onclick:() => chatView(g) }), noticeButton()), pane);
