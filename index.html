@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>🌏 Group Chat — UI V2.5.30</title>
+<title>🌏 Group Chat — UI V2.5.32</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a75">
-<meta name="application-version" content="2.5.30">
+<meta name="application-version" content="2.5.32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
@@ -274,6 +274,10 @@ form button{min-width:72px}
 .dash-id{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--bd);border-radius:15px;background:var(--card);margin:0 0 12px;box-shadow:var(--shadow-soft)}
 .dash-id small{display:block;color:var(--mut);font-size:11px}.dash-id b{font-size:14px;color:var(--pri);letter-spacing:.4px}
 .dash-id button{min-height:36px;padding:6px 10px;font-size:12px;box-shadow:none}
+.dash-section-title{margin:18px 2px 8px;font-size:15px;font-weight:800;color:var(--tx);letter-spacing:-.1px}
+.dash-tools{margin-top:8px;padding-top:4px;border-top:1px solid var(--bd)}
+.dash-tools .tile{min-height:94px}
+@media(max-width:380px){.dash-section-title{margin-top:14px}.dash-tools .tile{min-height:88px}}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 8px}
 .section-head h3{margin:0;font-size:15px;font-weight:800}
 .profile-top{padding:20px 14px;border:1px solid var(--bd);border-radius:18px;background:linear-gradient(145deg,var(--pri-soft),var(--card));text-align:center;margin-bottom:14px}
@@ -500,22 +504,26 @@ textarea{font-family:inherit;color:var(--tx)}
 
  .lang-switch{white-space:nowrap;font-size:12px;padding:7px 10px!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important}
 .global-lang-switch{position:fixed;z-index:9999;left:12px;right:auto;top:calc(env(safe-area-inset-top) + 10px);box-shadow:0 3px 12px rgba(0,0,0,.2)}
+.startup-screen{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 22px;background:var(--card);color:var(--tx)}
+.startup-mark{font-size:54px;line-height:1;margin-bottom:18px}.startup-screen h1{margin:0;color:var(--pri);font-size:26px}.startup-subtitle{color:var(--mut);line-height:1.7;margin:10px 0 26px}
+.startup-state{display:flex;align-items:center;justify-content:center;gap:11px;padding:14px 18px;border:1px solid var(--bd);border-radius:14px;max-width:100%;font-size:14px}
+.startup-spinner{width:19px;height:19px;border:2px solid var(--bd);border-top-color:var(--pri);border-radius:50%;animation:gc-spin .8s linear infinite;flex:none}@keyframes gc-spin{to{transform:rotate(360deg)}}
+.startup-hint{font-size:12px;color:var(--mut);margin-top:14px}.startup-error{max-width:440px;width:100%;margin-top:18px;padding:16px;border:1px solid #e8b4b4;border-radius:14px;background:#fff5f5;color:#7f1d1d;text-align:left}.startup-error button{width:100%;margin-top:12px}
+@media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}
 </style>
 <!-- V2.5.28: move floating language switch to the opposite side of the logout control to prevent overlap. -->
 </head>
 <body>
 <div id="app">
-  <main class="welcome" style="display:block;max-width:520px;margin:0 auto;padding:28px 18px;text-align:center;min-height:70vh">
-    <div style="font-size:54px;margin:28px 0 12px">🌏</div>
-    <h1 style="margin:0 0 10px;color:#087d76">গ্রুপ চ্যাট</h1>
-    <p style="color:#64748b;line-height:1.8">আপনার গ্রুপের সঙ্গে সহজে যুক্ত থাকুন।</p>
-    <section class="pane" style="margin-top:28px;padding:20px;border-radius:18px;background:#fff;border:1px solid #e5ecef">
-      <strong style="display:block;margin-bottom:8px">অ্যাপটি চালু করতে</strong>
-      <p style="font-size:14px;line-height:1.8;color:#64748b;margin:0">iPhone-এর Files Preview-তে JavaScript অ্যাপ সম্পূর্ণ চালু নাও হতে পারে। ফাইলটি Safari-তে খুলুন, তাহলে লগইন ও অন্যান্য ফিচার ব্যবহার করতে পারবেন।</p>
-    </section>
+  <main id="startup-screen" class="startup-screen" role="status" aria-live="polite">
+    <div class="startup-mark">🌏</div>
+    <h1>গ্রুপ চ্যাট</h1>
+    <p class="startup-subtitle">আপনার গ্রুপের সঙ্গে সহজে যুক্ত থাকুন।</p>
+    <div class="startup-state"><span class="startup-spinner" aria-hidden="true"></span><span id="startup-message">অ্যাপ চালু হচ্ছে…</span></div>
+    <p class="startup-hint">প্রথমবার চালু হতে কয়েক সেকেন্ড সময় লাগতে পারে।</p>
   </main>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">// V2.5.24: runtime assertions cover user-content preservation and static UI translation.
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" onerror="window.__gcSupabaseLoadFailed=true">// V2.5.24: runtime assertions cover user-content preservation and static UI translation.
 // V2.5.29: authenticated message author + Super Admin-confirmed group access guard.
 </script>
 <script>
@@ -608,7 +616,7 @@ function makeMock() {
     removeChannel: c => { const i = subs.indexOf(c); if (i >= 0) subs.splice(i, 1); }
   };
 }
-const sb = READY ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : makeMock();
+const sb = READY && typeof supabase !== "undefined" && supabase.createClient ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : makeMock();
 const app = document.getElementById("app");
 const nativeAlert = window.alert.bind(window), nativeConfirm = window.confirm.bind(window);
 window.alert = message => nativeAlert(localizeDialogText(String(message)));
@@ -1347,6 +1355,13 @@ Object.assign(EN, {
 Object.assign(EN, {"ইমেইল ঠিকানা": "Email address", "পাসওয়ার্ড": "Password", "রেজিস্ট্রেশন সম্পন্ন করুন": "Complete registration", "অনুমোদিত": "Approved", "সাধারণ সদস্য": "Regular member", "পূর্ণ নাম লিখুন": "Enter full name", "আমার প্রোফাইল": "My profile", "আমার Member ID": "My Member ID", "আপনার অ্যাকাউন্টে প্রবেশ করুন অথবা নতুন সদস্য হিসেবে যুক্ত হোন।": "Sign in to your account or join as a new member.", "নতুন রেজিস্ট্রেশন": "New registration", "← স্বাগতম স্ক্রিনে ফিরে যান": "← Back to welcome screen", "কমিউনিটি নিরাপত্তা": "Community safety", "রিপোর্ট বাতিল": "Cancel report", "Admin নিয়োগ": "Appoint admin", "Admin পদ বাতিল": "Remove admin role", "ঠিকানা লিখুন": "Enter address", "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে": "Password must be at least 6 characters", "দুই পাসওয়ার্ড মিলছে না": "The passwords do not match", "আপনার অ্যাকাউন্টে প্রবেশ করুন": "Sign in to your account", "পাসওয়ার্ড লিখুন": "Enter password", "নতুন অ্যাকাউন্ট তৈরি করুন": "Create a new account", "অননুমোদিত": "Not approved", "সব ডিভাইস থেকে লগআউট": "Log out from all devices", "আপনি কি লগআউট করতে চান?": "Do you want to log out?", "তথ্য সম্পাদনা": "Edit information", "সঠিক মোবাইল নম্বর দিন": "Enter a valid mobile number", "সদস্য তালিকা": "Member list", "নাম, মোবাইল ও ঠিকানা": "Name, mobile and address", "সদস্য সফলভাবে অনুমোদিত হয়েছে। তালিকা হালনাগাদ হচ্ছে…": "Member approved successfully. Refreshing the list…", "অজানা সমস্যা হয়েছে।": "An unknown error occurred.", "আবার চেষ্টা করুন": "Try again", "কপি হয়েছে": "Copied", "নতুন লিংক": "New link", "লিংক তৈরি করুন": "Create link", "তথ্য মিলেছে": "Information matched", "তথ্য মেলেনি": "Information did not match", "লগইন হচ্ছে…": "Signing in…", "রেজিস্ট্রেশন হচ্ছে…": "Registering…", "সদস্য খোঁজা হচ্ছে…": "Searching members…", "তৈরি হচ্ছে…": "Creating…", "মেসেজ পাঠান": "Send message", "এখনো কোনো মেসেজ নেই — কথা শুরু করুন": "No messages yet — start a conversation", "গ্রুপের নাম লিখুন।": "Enter a group name.", "শুধু অ্যাডমিন গ্রুপ তৈরি করতে পারবেন।": "Only admins can create groups.", "Member ID কপি হয়েছে": "Member ID copied", "অনুমোদনের পর বরাদ্দ হবে": "Assigned after approval", "বাংলা": "Bengali", "← লগইনে ফিরে যান": "← Back to sign in", "🔎 সদস্য খুঁজুন": "🔎 Find members", "🤝 অনুরোধ": "🤝 Requests", "👥 বন্ধুরা": "👥 Friends", "বন্ধুত্বের অনুরোধ Backend ধাপে চালু হবে।": "Friend requests will be enabled in a backend phase.", "Block কার্যক্রম Backend Security ধাপে চালু হবে।": "Blocking will be enabled in the Backend Security phase.", "Restrict কার্যক্রম Backend Security ধাপে চালু হবে।": "Restricting will be enabled in the Backend Security phase.", "Restricted list আপডেট হয়েছে (ডেমো)।": "Restricted list updated (demo).", "JPG, PNG অথবা WebP ছবি দিন (সর্বোচ্চ ৫ MB)।": "Upload a JPG, PNG or WebP image (up to 5 MB).", "রিঅ্যাকশন দিন: 👍 ❤️ 😂 😮 🙏": "React: 👍 ❤️ 😂 😮 🙏", "সঠিক Group ID দিন।": "Enter a valid Group ID.", "গ্রুপ পাওয়া যায়নি।": "Group not found.", "মেসেজটি নির্বাচিত গ্রুপে পাঠানো হয়েছে।": "Message sent to the selected group.", "মেসেজ কপি হয়েছে।": "Message copied.", "মেসেজ সম্পাদনা করুন:": "Edit message:", "এই মেসেজটি মুছে ফেলবেন?": "Delete this message?", "কোনো মেসেজ পিন করা নেই।": "No messages are pinned.", "প্রতিটি নিয়ম আলাদা লাইনে লিখুন": "Enter each rule on a separate line", "ভবিষ্যতের একটি সময় নির্বাচন করুন, অথবা সময় ফাঁকা রাখুন।": "Choose a future time, or leave the time blank.", "Demo পছন্দগুলো বর্তমান পেজে প্রয়োগ করা হয়েছে। স্থায়ীভাবে সংরক্ষিত হয়নি।": "Demo preferences have been applied to this page only. They have not been saved permanently.", "লিংক কপি করুন": "Copy link", "ক্যাটাগরি": "Category", "নির্ধারিত": "Scheduled", "প্রকাশিত": "Published", "সব নোটিশ": "All notices", "আর্কাইভ": "Archive", "নতুন মেসেজ": "New messages", "গ্রুপ ঘোষণা": "Group announcements", "জরুরি ঘোষণা": "Urgent announcement", "নাম নেই": "No name", "সদস্যকে Admin করা হয়েছে।": "The member has been made an admin.", "Admin পদ বাতিল করা হয়েছে।": "The admin role has been removed.", "আপনার পূর্ণ নাম": "Your full name", "গ্রাম/এলাকা, জেলা": "Village/Area, District", "আপনার পাসওয়ার্ড": "Your password", "পাসওয়ার্ড আবার লিখুন": "Re-enter password", "ইমেইল ঠিকানা লিখুন": "Enter email address", "সঠিক ইমেইল ঠিকানা দিন": "Enter a valid email address", "জন্মতারিখ দিন": "Enter date of birth", "অনুরোধ সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।": "The request could not be completed. Please try again.", "পাসওয়ার্ড নিশ্চিত করুন": "Confirm password", "চালিয়ে যেতে আপনার ইমেইল ও পাসওয়ার্ড লিখুন।": "Enter your email and password to continue.", "আপনার অ্যাকাউন্টের তথ্য দিয়ে নিরাপদে প্রবেশ করুন।": "Securely sign in with your account details.", "ইমেইল, মোবাইল নম্বর ও জন্মতারিখ সঠিকভাবে দিন": "Enter your email, mobile number and date of birth correctly", "অনুরোধ পাঠানো হচ্ছে…": "Sending request…", "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।": "Could not send the request. Please try again.", "রেজিস্ট্রেশনের ইমেইল": "Registration email", "রেজিস্ট্রেশনের মোবাইল নম্বর": "Registration mobile number", "ডেমো মোডে প্রকৃত সদস্য অনুসন্ধান করা যাবে না। Supabase সংযোগ প্রয়োজন।": "Real member search is unavailable in demo mode. A Supabase connection is required.", "ঠিকানা দেওয়া হয়নি": "No address provided", "ঠিকানা গোপন": "Address hidden", "নোটিফিকেশন সেটিংস": "Notification settings", "অ্যাডমিন প্যানেল": "Admin panel", "আপনাকে এখনো কোনো গ্রুপে যোগ করা হয়নি": "You have not been added to any group yet", "মোবাইল": "Mobile", "আপনার তথ্য কে দেখতে পারবে": "Who can see your information", "পাসওয়ার্ড ও অ্যাকাউন্ট নিরাপত্তা": "Password and account security", "প্রোফাইল ছবির প্রিভিউ": "Profile photo preview", "প্রোফাইল ছবি": "Profile photo", "অনুমোদিত সদস্যরা সীমিত তথ্য দেখতে পারবে।": "Approved members can view limited information.", "সদস্য অনুসন্ধানে আপনার প্রোফাইল গোপন থাকবে।": "Your profile will be hidden from member search.", "Member ID দেখান": "Show Member ID", "আপনার প্রোফাইলে Member ID দেখানোর পছন্দ।": "Preference to show your Member ID on your profile.", "শহর/ঠিকানা দেখান": "Show city/address", "পাবলিক প্রোফাইলে শহর/ঠিকানা দেখানোর পছন্দ।": "Preference to show your city/address on your public profile.", "সদস্য অনুসন্ধানে পাওয়া যাবে": "Discoverable in member search"});
 
 
+// V2.5.31: Dashboard section labels.
+Object.assign(EN, {
+  "আপনার কাজ": "Your tools",
+  "প্রশাসনিক সরঞ্জাম": "Administration"
+});
+
+
 function getUiLocale() {
   return uiLanguage === "en" ? "en-US" : "bn-BD";
 }
@@ -1832,8 +1847,10 @@ function clockCard() {
     const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 40 : 43, r2 = 46;
     ticks += `<line x1="${50 + r1 * Math.sin(a)}" y1="${50 - r1 * Math.cos(a)}" x2="${50 + r2 * Math.sin(a)}" y2="${50 - r2 * Math.cos(a)}" stroke="#fff" stroke-opacity="${big ? 0.9 : 0.4}" stroke-width="${big ? 1.6 : 0.7}"/>`;
   }
-  const nums = [["১২", 50, 24.5], ["৩", 77, 52.5], ["৬", 50, 82], ["৯", 23, 52.5]]
-    .map(n => `<text x="${n[1]}" y="${n[2]}" fill="#fff" font-size="7.5" text-anchor="middle">${n[0]}</text>`).join("");
+  const clockLocale = getUiLocale();
+  const numberForClock = n => new Intl.NumberFormat(clockLocale, { useGrouping: false }).format(n);
+  const nums = [[12, 50, 24.5], [3, 77, 52.5], [6, 50, 82], [9, 23, 52.5]]
+    .map(n => `<text x="${n[1]}" y="${n[2]}" fill="#fff" font-size="7.5" text-anchor="middle">${numberForClock(n[0])}</text>`).join("");
   const box = el("div", { className: "clock" });
   box.innerHTML = `<svg viewBox="0 0 100 100" width="130" height="130" aria-hidden="true">
     <circle cx="50" cy="50" r="48" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>${ticks}${nums}
@@ -1844,8 +1861,8 @@ function clockCard() {
     <div class="dg"><div class="tm"></div><div class="ap"></div><div class="dt"></div></div>`;
   const q = c => box.querySelector(c);
   const rot = (c, a) => q(c).setAttribute("transform", "rotate(" + a + " 50 50)");
-  const timeF = new Intl.DateTimeFormat("bn-BD", { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
-  const dateF = new Intl.DateTimeFormat("bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const timeF = new Intl.DateTimeFormat(clockLocale, { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+  const dateF = new Intl.DateTimeFormat(clockLocale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const tick = () => {
     const d = new Date(), sec = d.getSeconds();
     rot(".ss", sec * 6); rot(".mm", d.getMinutes() * 6 + sec * 0.1); rot(".hh", (d.getHours() % 12) * 30 + d.getMinutes() * 0.5);
@@ -1906,20 +1923,25 @@ async function dashView() {
     el("button", { className: "line", textContent: "🤝 অনুরোধ", onclick: friendRequestsView }),
     el("button", { className: "line", textContent: "👥 বন্ধুরা", onclick: friendsView })));
   body.append(clockCard());
-  const tile = (ic, t, fn) => el("button", { className: "tile", onclick: fn }, el("span", { textContent: ic }), el("b", { textContent: t }));
-  const grid = el("div", { className: "grid2" },
+  const tile = (ic, t, fn) => el("button", { className: "tile", type: "button", onclick: fn }, el("span", { "aria-hidden": "true", textContent: ic }), el("b", { textContent: t }));
+  // Member-facing shortcuts above remain the single entry point for search, requests and friends.
+  const memberGrid = el("div", { className: "grid2" },
     tile("💬", "গ্রুপ চ্যাট", groupsView),
-    tile("🔎", "সদস্য খুঁজুন", memberSearchView),
-    tile("🤝", "বন্ধুত্বের অনুরোধ", friendRequestsView),
     tile("🪪", "আমার Member ID", myMemberIdView),
-    tile("👥", "আমার বন্ধুরা", friendsView),
     tile("👤", "আমার প্রোফাইল", profileView),
     tile("🔔", "নোটিফিকেশন", notificationsView),
     tile("⚙️", "নোটিফিকেশন সেটিংস", notificationPreferencesView));
-  if (hasAdminAccess(me)) grid.append(tile("⚙️", "অ্যাডমিন প্যানেল", adminView), tile("🛡️", "গ্রুপ পরিচালনা", groupAdminDashboard));
-  if (isSuperAdmin(me)) grid.append(tile("👑", "Super Admin Console", superAdminConsole), tile("🧪", "Bilingual Test Panel", bilingualTestPanel));
   const info = el("p", { className: "empty", textContent: "…" });
-  body.append(grid, info);
+  body.append(el("h3", { className: "dash-section-title", textContent: "আপনার কাজ" }), memberGrid, info);
+  if (hasAdminAccess(me)) {
+    const adminGrid = el("div", { className: "grid2 dash-tools" },
+      tile("⚙️", "অ্যাডমিন প্যানেল", adminView),
+      tile("🛡️", "গ্রুপ পরিচালনা", groupAdminDashboard));
+    body.append(el("h3", { className: "dash-section-title", textContent: "প্রশাসনিক সরঞ্জাম" }), adminGrid);
+    if (isSuperAdmin(me)) adminGrid.append(
+      tile("👑", "Super Admin Console", superAdminConsole),
+      tile("🧪", "Bilingual Test Panel", bilingualTestPanel));
+  }
   const { data: gs, error: groupLoadError } = await sb.from("groups").select("*");
   info.textContent = groupLoadError
     ? "গ্রুপের অনুমতি যাচাই করা যায়নি। পরে আবার চেষ্টা করুন।"
@@ -2969,16 +2991,41 @@ async function membersView(g) {
 }
 
 document.body.append(Object.assign(languageControl(), { className:"alt lang-switch global-lang-switch" }));
+function showStartupError(title, detail) {
+  const screen = document.getElementById("startup-screen");
+  if (!screen) return;
+  screen.setAttribute("role", "alert");
+  const state = screen.querySelector(".startup-state");
+  if (state) state.remove();
+  const hint = screen.querySelector(".startup-hint");
+  if (hint) hint.textContent = "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।";
+  const panel = el("section", { className: "startup-error" },
+    el("strong", { textContent: title }),
+    el("p", { textContent: detail, style: "font-size:13px;line-height:1.7;margin:8px 0 0" }),
+    el("button", { textContent: "আবার চেষ্টা করুন", onclick: () => location.reload() }));
+  screen.append(panel);
+}
+
 async function boot() {
-  applyLanguage(app);
-  const tk = new URLSearchParams(location.search).get("reset");
-  if (tk) return resetView(tk);
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return homeView();
-  const { data: p } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
-  if (!p) return homeView();
-  me = { ...p };
-  p.approved ? dashView() : pendingView();
+  try {
+    if (READY && (window.__gcSupabaseLoadFailed || typeof supabase === "undefined" || !supabase.createClient)) {
+      throw new Error("Supabase লাইব্রেরি লোড হয়নি। Safari-তে ইন্টারনেট সংযোগসহ আবার খুলুন।");
+    }
+    applyLanguage(app);
+    const tk = new URLSearchParams(location.search).get("reset");
+    if (tk) return resetView(tk);
+    const { data: { session }, error: sessionError } = await sb.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session) return homeView();
+    const { data: p, error: profileError } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+    if (profileError && profileError.code !== "PGRST116") throw profileError;
+    if (!p) return homeView();
+    me = { ...p };
+    p.approved ? dashView() : pendingView();
+  } catch (error) {
+    console.error("Group Chat startup error:", error);
+    showStartupError("অ্যাপ চালু করা যায়নি", "অ্যাপের প্রয়োজনীয় সার্ভিসে সংযোগ করা যাচ্ছে না। Safari-তে ফাইলটি খুলুন, ইন্টারনেট সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন।");
+  }
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
