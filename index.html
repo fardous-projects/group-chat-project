@@ -2608,25 +2608,48 @@ async function chatView(g) {
   if (chatContext) chatContext.append(" · ", realtimeStatus);
 
   const applyRealtimeMessage = payload => {
-    const incoming = payload && payload.new;
+    if (!payload) return;
+    const eventType = payload.eventType || payload.event;
+    const incoming = payload.new;
+    if (eventType === "DELETE") {
+      // With REPLICA IDENTITY DEFAULT, DELETE may contain only the old primary key.
+      const oldRow = payload.old;
+      if (!oldRow || oldRow.id == null) return;
+      const index = messages.findIndex(m => String(m.id) === String(oldRow.id));
+      if (index < 0) return;
+      const previousTop = box.scrollTop;
+      messages.splice(index, 1);
+      if (String(pinnedId) === String(oldRow.id)) pinnedId = null;
+      renderMessages();
+      box.scrollTop = Math.min(previousTop, Math.max(0, box.scrollHeight - box.clientHeight));
+      return;
+    }
     if (!incoming || String(incoming.group_id) !== String(g.id)) return;
     const empty = box.querySelector(".chat-empty");
     if (empty) empty.remove();
-    if (!messages.some(m => String(m.id) === String(incoming.id))) {
+    const index = messages.findIndex(m => String(m.id) === String(incoming.id));
+    if (index >= 0) {
+      messages[index] = {...messages[index], ...incoming};
+      renderMessages();
+    } else {
       messages.push(incoming);
       renderMessages();
     }
-    if (String(incoming.user_id) !== String(me.id)) {
+    if (eventType === "INSERT" && String(incoming.user_id) !== String(me.id)) {
       addLocalNotification({type:"message",title:(incoming.name||"একজন সদস্য")+" নতুন মেসেজ পাঠিয়েছেন",body:(g.name?g.name+" · ":"")+incoming.body,group_id:g.id});
     }
+  };
+  const queueOrApplyRealtimeEvent = payload => {
+    if (initialMessagesLoading) realtimeQueue.push(payload);
+    else applyRealtimeMessage(payload);
   };
 
   // Subscribe before fetching history so messages arriving during the fetch are not missed.
   channel = sb.channel("g"+g.id)
-    .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, payload => {
-      if (initialMessagesLoading) realtimeQueue.push(payload);
-      else applyRealtimeMessage(payload);
-    })
+    .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, queueOrApplyRealtimeEvent)
+    .on("postgres_changes", {event:"UPDATE",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, queueOrApplyRealtimeEvent)
+    // Keep DELETE unfiltered: old-row payload may contain only the primary key.
+    .on("postgres_changes", {event:"DELETE",schema:"public",table:"messages"}, queueOrApplyRealtimeEvent)
     .subscribe(status => {
       const statusText = status === "SUBSCRIBED" ? "লাইভ সংযুক্ত" :
         (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "লাইভ সংযোগ বিচ্ছিন্ন" : "লাইভ সংযোগ হচ্ছে…");
