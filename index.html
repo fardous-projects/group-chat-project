@@ -511,6 +511,16 @@ textarea{font-family:inherit;color:var(--tx)}
 .startup-spinner{width:19px;height:19px;border:2px solid var(--bd);border-top-color:var(--pri);border-radius:50%;animation:gc-spin .8s linear infinite;flex:none}@keyframes gc-spin{to{transform:rotate(360deg)}}
 .startup-hint{font-size:12px;color:var(--mut);margin-top:14px}.startup-error{max-width:440px;width:100%;margin-top:18px;padding:16px;border:1px solid #e8b4b4;border-radius:14px;background:#fff5f5;color:#7f1d1d;text-align:left}.startup-error button{width:100%;margin-top:12px}
 @media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}
+
+/* V2.6.6 — Larger message reading areas for Group and Personal Chat */
+.chat-shell{min-height:72vh}
+#msgs{min-height:42vh;scroll-padding-block:12px}
+#personal-msgs{min-height:40vh!important;max-height:70vh!important}
+@media(orientation:landscape) and (max-height:520px){
+  .chat-shell{min-height:58vh}
+  #msgs{min-height:32vh}
+  #personal-msgs{min-height:34vh!important;max-height:62vh!important}
+}
 </style>
 <!-- V2.6.3: position the floating language switch above the bottom navigation to avoid header/back-button overlap. -->
 </head>
