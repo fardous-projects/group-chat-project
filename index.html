@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>🌏 Group Chat — UI V2.5.34</title>
+<title>🌏 Group Chat — UI V2.6.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b7a75">
 <meta name="application-version" content="2.5.34">
@@ -621,8 +621,10 @@ const app = document.getElementById("app");
 const nativeAlert = window.alert.bind(window), nativeConfirm = window.confirm.bind(window);
 window.alert = message => nativeAlert(localizeDialogText(String(message)));
 window.confirm = message => nativeConfirm(localizeDialogText(String(message)));
-let me = null, channel = null;
+let me = null, channel = null, notificationChannel = null, personalChatChannel = null;
 let localNotifications = [];
+let dbNotifications = [];
+let notificationLoadError = "";
 let noticeSeq = 0;
 const groupLocalPrefs = {};
 const groupInviteDrafts = {};
@@ -649,35 +651,103 @@ function addLocalNotification(item) {
   if (localNotifications.length > 40) localNotifications.length = 40;
   return entry;
 }
-function unreadNoticeCount() { return localNotifications.filter(n => !n.read).length; }
+function unreadNoticeCount() { return READY ? dbNotifications.filter(n => !n.is_read).length : localNotifications.filter(n => !n.read).length; }
+function updateNoticeBadges() {
+  const count = unreadNoticeCount();
+  document.querySelectorAll('button[title="নোটিফিকেশন"]').forEach(button => {
+    let dot = button.querySelector('.bell-dot');
+    if (count && !dot) { dot = el('span', { className:'bell-dot' }); button.querySelector('.bell-wrap')?.append(dot); }
+    if (dot) { dot.textContent = count > 9 ? '9+' : String(count); if (!count) dot.remove(); }
+  });
+}
+async function loadDbNotifications() {
+  if (!READY || !me) return;
+  const { data, error } = await sb.from('user_notifications').select('id,user_id,actor_id,notification_type,group_id,conversation_id,message_id,is_read,created_at').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50);
+  if (error) { notificationLoadError = error.message || 'নোটিফিকেশন লোড করা যায়নি।'; return; }
+  notificationLoadError = '';
+  const rows = data || [];
+  const groupIds = [...new Set(rows.filter(n => n.notification_type === 'group_message').map(n => n.message_id))];
+  const personalIds = [...new Set(rows.filter(n => n.notification_type === 'personal_message').map(n => n.message_id))];
+  const [gm, pm] = await Promise.all([
+    groupIds.length ? sb.from('messages').select('id,name,body').in('id', groupIds) : Promise.resolve({data:[]}),
+    personalIds.length ? sb.from('personal_messages').select('id,body').in('id', personalIds) : Promise.resolve({data:[]})
+  ]);
+  const groupMap = new Map((gm.data || []).map(m => [String(m.id), m]));
+  const personalMap = new Map((pm.data || []).map(m => [String(m.id), m]));
+  dbNotifications = rows.map(n => {
+    const msg = n.notification_type === 'group_message' ? groupMap.get(String(n.message_id)) : personalMap.get(String(n.message_id));
+    const who = n.notification_type === 'group_message' ? ((msg && msg.name) || 'একজন সদস্য') : 'একজন বন্ধু';
+    return { ...n, title: who + ' নতুন মেসেজ পাঠিয়েছেন', body: (msg && msg.body) || 'নতুন মেসেজ এসেছে।' };
+  });
+  updateNoticeBadges();
+}
+function startNotificationRealtime() {
+  if (!READY || !me || notificationChannel) return;
+  notificationChannel = sb.channel('user-notifications-' + me.id)
+    .on('postgres_changes', { event:'*', schema:'public', table:'user_notifications', filter:'user_id=eq.' + me.id }, async payload => {
+      if (payload.eventType === 'INSERT') {
+        const row = payload.new;
+        if (!dbNotifications.some(n => String(n.id) === String(row.id))) dbNotifications.unshift({ ...row, title: row.notification_type === 'group_message' ? 'নতুন গ্রুপ মেসেজ' : 'নতুন ব্যক্তিগত মেসেজ', body:'নতুন মেসেজ এসেছে।' });
+      } else if (payload.eventType === 'UPDATE') {
+        dbNotifications = dbNotifications.map(n => String(n.id) === String(payload.new.id) ? { ...n, ...payload.new } : n);
+      }
+      updateNoticeBadges();
+      if (document.querySelector('.notice-head')) await loadDbNotifications();
+    }).subscribe();
+}
 function noticeButton() {
   const count = unreadNoticeCount();
   const wrap = el("span", { className: "bell-wrap" }, el("span", { textContent: "🔔" }));
   if (count) wrap.append(el("span", { className: "bell-dot", textContent: count > 9 ? "9+" : String(count) }));
   return el("button", { className: "alt", style: "position:relative;padding:5px 10px", title: "নোটিফিকেশন", "aria-label": "নোটিফিকেশন", onclick: notificationsView }, wrap);
 }
-function notificationsView() {
+async function notificationsView() {
   if (channel) { sb.removeChannel(channel); channel = null; }
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
+  if (READY) await loadDbNotifications();
+  const items = READY ? dbNotifications : localNotifications;
   const pane = el("div", { className: "pane" });
   const head = el("div", { className: "notice-head" }, el("h2", { textContent: "আপনার নোটিফিকেশন" }), el("span", { className: "notice-count", textContent: unreadNoticeCount() + "টি অপঠিত" }));
+  const markAll = async () => {
+    if (READY) {
+      const { error } = await sb.from('user_notifications').update({is_read:true}).eq('user_id', me.id).eq('is_read', false);
+      if (error) return showAlert('নোটিফিকেশন Read করা যায়নি: ' + error.message);
+      await loadDbNotifications();
+    } else localNotifications.forEach(n => n.read = true);
+    notificationsView();
+  };
   const tools = el("div", { className: "notice-tools" },
-    el("button", { className: "line", textContent: "সব পড়া হয়েছে", onclick: () => { localNotifications.forEach(n => n.read = true); notificationsView(); } }),
-    el("button", { className: "alt", textContent: "সব মুছুন", onclick: () => { localNotifications = []; notificationsView(); } }),
+    el("button", { className: "line", textContent: "সব পড়া হয়েছে", onclick: markAll }),
     el("button", { className: "line", textContent: "⚙️ সেটিংস", onclick: notificationPreferencesView }));
   pane.append(head, tools);
-  if (!localNotifications.length) pane.append(el("div", { className: "notice-empty" }, el("div", { style: "font-size:34px", textContent: "🔔" }), el("strong", { textContent: "এখনো কোনো নোটিফিকেশন নেই" }), el("span", { textContent: "নতুন মেসেজ বা কার্যক্রম এলে এখানে দেখা যাবে।" })));
-  localNotifications.forEach(n => {
-    const icon = n.type === "friend" ? "🤝" : n.type === "announcement" ? (n.priority === "Urgent" ? "🚨" : "📢") : "💬";
-    const card = el("article", { className: "notice-item" + (n.read ? "" : " unread") });
-    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title, rawText: true }), el("p", { textContent: n.body, rawText: true }), el("small", { textContent: new Date(n.created_at).toLocaleString(getUiLocale(), { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
+  if (notificationLoadError) pane.append(el('p',{className:'empty',textContent:'নোটিফিকেশন লোড করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'}));
+  if (!items.length) pane.append(el("div", { className: "notice-empty" }, el("div", { style: "font-size:34px", textContent: "🔔" }), el("strong", { textContent: "এখনো কোনো নোটিফিকেশন নেই" }), el("span", { textContent: "নতুন মেসেজ বা কার্যক্রম এলে এখানে দেখা যাবে।" })));
+  items.forEach(n => {
+    const isRead = READY ? n.is_read : n.read;
+    const icon = READY ? (n.notification_type === 'personal_message' ? '👤' : '💬') : (n.type === "friend" ? "🤝" : n.type === "announcement" ? (n.priority === "Urgent" ? "🚨" : "📢") : "💬");
+    const card = el("article", { className: "notice-item" + (isRead ? "" : " unread") });
+    const copy = el("div", { className: "notice-copy" }, el("b", { textContent: n.title || 'নতুন মেসেজ', rawText: true }), el("p", { textContent: n.body || 'নতুন মেসেজ এসেছে।', rawText: true }), el("small", { textContent: new Date(n.created_at).toLocaleString(getUiLocale(), { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) }));
     const actions = el("div", { className: "notice-actions" });
-    actions.append(el("button", { className: "line", textContent: n.read ? "পড়া হয়েছে" : "পড়া হয়েছে চিহ্নিত করুন", onclick: () => { n.read = true; notificationsView(); } }));
+    actions.append(el("button", { className: "line", textContent: isRead ? "পড়া হয়েছে" : "পড়া হয়েছে চিহ্নিত করুন", onclick: async () => {
+      if (READY) { const { error } = await sb.from('user_notifications').update({is_read:true}).eq('id',n.id).eq('user_id',me.id); if (error) return showAlert('Read status পরিবর্তন করা যায়নি: ' + error.message); await loadDbNotifications(); }
+      else n.read = true;
+      notificationsView();
+    }}));
     if (n.group_id) actions.append(el("button", { className: "alt", textContent: "চ্যাট খুলুন", onclick: async () => { const { data } = await sb.from("groups").select("*").eq("id", n.group_id).single(); if (data) chatView(data); else alert("গ্রুপটি পাওয়া যায়নি।"); } }));
+    if (READY && n.notification_type === 'personal_message' && n.conversation_id) actions.append(el("button", { className:"alt", textContent:"ব্যক্তিগত চ্যাট খুলুন", onclick:async () => {
+      const { data:conv, error } = await sb.from("personal_conversations").select("id,user_low,user_high").eq("id",n.conversation_id).maybeSingle();
+      if(error||!conv) return showAlert("ব্যক্তিগত Conversation পাওয়া যায়নি।");
+      const otherId = String(conv.user_low)===String(me.id) ? conv.user_high : conv.user_low;
+      const { data:friendRows, error:friendError } = await sb.rpc("gc_list_friends");
+      if(friendError) return showAlert("বন্ধু তথ্য পাওয়া যায়নি।");
+      const friend=(friendRows||[]).find(r=>String(r.friend_user_id)===String(otherId));
+      if(!friend) return showAlert("এই Conversation-এর বন্ধু তালিকার তথ্য পাওয়া যায়নি।");
+      personalChatView({id:otherId,name:friend.display_name||"বন্ধু"},n.conversation_id);
+    }}));
     copy.append(actions); card.append(el("div", { className: "notice-icon", textContent: icon }), copy); pane.append(card);
   });
   app.replaceChildren(header("🔔 নোটিফিকেশন", el("button", { className:"alt", textContent:"←", onclick:dashView }), noticeButton()), pane, nav("home"));
 }
-
 // ===== V2.5.8 Strict bilingual foundation =====
 // V2.5.13 Bilingual regression audit: expanded exact-match UI dictionary.
 // V2.5.19 Notification, Announcement & Group Rules bilingual audit.
@@ -1660,6 +1730,8 @@ function pendingView() {
 
 async function logout() {
   if (channel) sb.removeChannel(channel);
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
+  if (notificationChannel) { sb.removeChannel(notificationChannel); notificationChannel = null; }
   await sb.auth.signOut(); authView();
 }
 
@@ -1878,7 +1950,101 @@ function friendRequestsView() {
     pane.append(el("div", { className:"member-note", textContent:"ডেমো মোড: অনুরোধের পরিবর্তন শুধু এই পেজের সাময়িক অবস্থায় থাকে; রিফ্রেশ করলে মুছে যাবে।" }));
   })();
 }
+async function personalChatView(person, existingConversationId = null) {
+  if (!READY || !me) {
+    showAlert("ব্যক্তিগত চ্যাটের জন্য Supabase-এ লগইন প্রয়োজন।");
+    return friendsView();
+  }
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
+
+  const pane = el("div", { className:"pane" });
+  const box = el("div", { id:"personal-msgs", style:"display:flex;flex-direction:column;gap:9px;min-height:220px;max-height:58vh;overflow:auto;padding:12px;background:var(--soft,#f5f7fa);border:1px solid var(--bd);border-radius:12px" });
+  const input = el("textarea", { rows:"1", placeholder:"ব্যক্তিগত মেসেজ লিখুন…", "aria-label":"ব্যক্তিগত মেসেজ লিখুন", style:"flex:1;min-width:0;resize:vertical" });
+  const send = el("button", { type:"submit", textContent:"➤", "aria-label":"মেসেজ পাঠান" });
+  const form = el("form", { className:"chat-composer", style:"display:flex;gap:8px;align-items:flex-end;margin-top:12px" }, input, send);
+  const status = el("small", { className:"muted", textContent:"Conversation লোড হচ্ছে…" });
+  pane.append(status, box, form);
+  app.replaceChildren(header(person.name || "ব্যক্তিগত চ্যাট", el("button", { textContent:"←", onclick:friendsView }), el("span", { className:"inline", style:"align-items:center" }, noticeButton())), pane);
+
+  let conversationId = existingConversationId;
+  let messages = [];
+  let loading = true;
+  const render = () => {
+    box.replaceChildren();
+    if (!messages.length) {
+      box.append(el("div", { className:"member-empty", textContent:"এখনো কোনো মেসেজ নেই। প্রথম মেসেজটি পাঠান।" }));
+      return;
+    }
+    messages.forEach(m => {
+      const mine = String(m.sender_id) === String(me.id);
+      const bubble = el("div", { style:"align-self:"+(mine?"flex-end":"flex-start")+";max-width:86%;padding:10px 12px;border-radius:13px;background:"+(mine?"var(--primary,#2457a7)":"var(--card,#fff)")+";color:"+(mine?"#fff":"var(--fg)")+";border:1px solid var(--bd);overflow-wrap:anywhere" });
+      bubble.append(el("small", { textContent:(mine?"আমি":(person.name||"বন্ধু"))+" · "+new Date(m.created_at).toLocaleTimeString(getUiLocale(),{hour:"2-digit",minute:"2-digit"}), style:"display:block;opacity:.78;margin-bottom:4px" }), el("div", { textContent:m.body, rawText:true, style:"white-space:pre-wrap" }));
+      box.append(bubble);
+    });
+    box.scrollTop=box.scrollHeight;
+  };
+  const loadHistory = async () => {
+    const { data, error } = await sb.from("personal_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(300);
+    if (error) throw error;
+    messages = data || [];
+    render();
+  };
+  try {
+    if (!conversationId) {
+      const { data, error } = await sb.rpc("gc_get_or_create_personal_conversation", { p_other_user_id:person.id });
+      if (error) throw error;
+      conversationId = data;
+    }
+    if (!conversationId) throw new Error("Conversation ID পাওয়া যায়নি।");
+    // Subscribe before loading history so messages sent during the initial fetch are not missed.
+    let historyReady = false;
+    const pendingRealtimeMessages = [];
+    personalChatChannel = sb.channel("personal-chat-"+conversationId)
+      .on("postgres_changes", { event:"INSERT", schema:"public", table:"personal_messages", filter:"conversation_id=eq."+conversationId }, payload => {
+        const incoming=payload.new;
+        if (!incoming) return;
+        if (!historyReady) { pendingRealtimeMessages.push(incoming); return; }
+        if (!messages.some(m=>String(m.id)===String(incoming.id))) { messages.push(incoming); render(); }
+      })
+      .subscribe(st => {
+        if (st === "SUBSCRIBED") status.textContent = "ব্যক্তিগত চ্যাট · লাইভ সংযোগ চালু";
+        if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED") status.textContent="লাইভ সংযোগ বিচ্ছিন্ন · পেজ রিফ্রেশ করে আবার চেষ্টা করুন";
+      });
+    await loadHistory();
+    historyReady = true;
+    pendingRealtimeMessages.forEach(incoming => {
+      if (!messages.some(m=>String(m.id)===String(incoming.id))) messages.push(incoming);
+    });
+    if (pendingRealtimeMessages.length) render();
+    status.textContent = "ব্যক্তিগত চ্যাট · লাইভ সংযোগ চালু";
+  } catch (error) {
+    status.textContent="চ্যাট লোড করা যায়নি।";
+    box.replaceChildren(el("p", { className:"err", textContent:error?.message||"অজানা সমস্যা" }));
+    send.disabled=true;
+    return;
+  } finally { loading=false; }
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const body=input.value.trim();
+    if(!body||send.disabled||loading)return;
+    send.disabled=true;
+    try {
+      const { data:authData, error:authError }=await sb.auth.getUser();
+      if(authError||!authData?.user||authData.user.id!==me.id) throw new Error("লগইন সেশন যাচাই করা যায়নি। আবার লগইন করুন।");
+      const { data, error }=await sb.rpc("gc_send_personal_message",{p_conversation_id:conversationId,p_body:body});
+      if(error) throw error;
+      input.value="";
+      // Realtime normally adds the row; fetch once to cover delayed subscriptions.
+      const { data:sent, error:fetchError }=await sb.from("personal_messages").select("id,conversation_id,sender_id,body,created_at").eq("id",data).maybeSingle();
+      if(!fetchError&&sent&&!messages.some(m=>String(m.id)===String(sent.id))){messages.push(sent);render();}
+    } catch(error) { showAlert("মেসেজ পাঠানো যায়নি: "+(error?.message||"অজানা সমস্যা")); }
+    finally { send.disabled=false; input.focus(); }
+  };
+}
+
 function friendsView() {
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
   const pane = el("div", { className: "pane" });
   app.replaceChildren(memberHeader("আমার বন্ধুরা"), pane, nav("requests"));
   if (READY) {
@@ -1897,7 +2063,8 @@ function friendsView() {
             try { const { error } = await sb.rpc("gc_unfriend_member", { p_member_id:r.member_id }); if (error) throw error; showAlert("বন্ধুত্ব বাতিল করা হয়েছে।"); await friendsView(); }
             catch(e) { remove.disabled=false; showAlert(e?.message || "বন্ধুত্ব বাতিল করা যায়নি।"); }
           }});
-          card.append(el("div", { className:"member-actions" }, remove)); pane.append(card);
+          const chat = el("button", { textContent:"💬 চ্যাট", onclick:() => personalChatView(person) });
+          card.append(el("div", { className:"member-actions" }, chat, remove)); pane.append(card);
         });
       } catch (error) { pane.append(el("p", { className:"err", textContent:"বন্ধু তালিকা লোড করা যায়নি: " + (error?.message || "অজানা সমস্যা") })); }
     })();
@@ -1975,6 +2142,7 @@ function bilingualTestPanel() {
 }
 
 async function dashView() {
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
   if (channel) { sb.removeChannel(channel); channel = null; }
   const body = el("div", { className: "pane" });
   app.replaceChildren(header("🌏 হোম", null, el("span", { className:"inline", style:"align-items:center" }, noticeButton(), el("button", { textContent: "লগআউট", onclick: logout }))), body, nav("home"));
@@ -2194,6 +2362,7 @@ function editProfile() {
 }
 
 async function groupsView() {
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
   if (channel) { sb.removeChannel(channel); channel = null; }
   const list = el("div", { className: "list" });
   const search = el("input", { placeholder: "গ্রুপের নাম লিখে খুঁজুন…", autocomplete: "off" });
@@ -2398,6 +2567,7 @@ async function groupDetailsView(g) {
 }
 
 async function chatView(g) {
+  if (personalChatChannel) { sb.removeChannel(personalChatChannel); personalChatChannel = null; }
   // Members can open a group only after Super Admin has approved them and
   // explicitly added their account to that group's membership list.
   if (!hasAdminAccess(me)) {
@@ -2608,48 +2778,23 @@ async function chatView(g) {
   if (chatContext) chatContext.append(" · ", realtimeStatus);
 
   const applyRealtimeMessage = payload => {
-    if (!payload) return;
-    const eventType = payload.eventType || payload.event;
-    const incoming = payload.new;
-    if (eventType === "DELETE") {
-      // With REPLICA IDENTITY DEFAULT, DELETE may contain only the old primary key.
-      const oldRow = payload.old;
-      if (!oldRow || oldRow.id == null) return;
-      const index = messages.findIndex(m => String(m.id) === String(oldRow.id));
-      if (index < 0) return;
-      const previousTop = box.scrollTop;
-      messages.splice(index, 1);
-      if (String(pinnedId) === String(oldRow.id)) pinnedId = null;
-      renderMessages();
-      box.scrollTop = Math.min(previousTop, Math.max(0, box.scrollHeight - box.clientHeight));
-      return;
-    }
+    const incoming = payload && payload.new;
     if (!incoming || String(incoming.group_id) !== String(g.id)) return;
     const empty = box.querySelector(".chat-empty");
     if (empty) empty.remove();
-    const index = messages.findIndex(m => String(m.id) === String(incoming.id));
-    if (index >= 0) {
-      messages[index] = {...messages[index], ...incoming};
-      renderMessages();
-    } else {
+    if (!messages.some(m => String(m.id) === String(incoming.id))) {
       messages.push(incoming);
       renderMessages();
     }
-    if (eventType === "INSERT" && String(incoming.user_id) !== String(me.id)) {
-      addLocalNotification({type:"message",title:(incoming.name||"একজন সদস্য")+" নতুন মেসেজ পাঠিয়েছেন",body:(g.name?g.name+" · ":"")+incoming.body,group_id:g.id});
-    }
-  };
-  const queueOrApplyRealtimeEvent = payload => {
-    if (initialMessagesLoading) realtimeQueue.push(payload);
-    else applyRealtimeMessage(payload);
+    // Persistent notifications are created by the database trigger; do not duplicate them locally.
   };
 
   // Subscribe before fetching history so messages arriving during the fetch are not missed.
   channel = sb.channel("g"+g.id)
-    .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, queueOrApplyRealtimeEvent)
-    .on("postgres_changes", {event:"UPDATE",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, queueOrApplyRealtimeEvent)
-    // Keep DELETE unfiltered: old-row payload may contain only the primary key.
-    .on("postgres_changes", {event:"DELETE",schema:"public",table:"messages"}, queueOrApplyRealtimeEvent)
+    .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"group_id=eq."+g.id}, payload => {
+      if (initialMessagesLoading) realtimeQueue.push(payload);
+      else applyRealtimeMessage(payload);
+    })
     .subscribe(status => {
       const statusText = status === "SUBSCRIBED" ? "লাইভ সংযুক্ত" :
         (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "লাইভ সংযোগ বিচ্ছিন্ন" : "লাইভ সংযোগ হচ্ছে…");
@@ -3136,7 +3281,7 @@ async function boot() {
     if (profileError && profileError.code !== "PGRST116") throw profileError;
     if (!p) return homeView();
     me = { ...p };
-    p.approved ? dashView() : pendingView();
+    if (p.approved) { startNotificationRealtime(); await loadDbNotifications(); dashView(); } else pendingView();
   } catch (error) {
     console.error("Group Chat startup error:", error);
     showStartupError("অ্যাপ চালু করা যায়নি", "অ্যাপের প্রয়োজনীয় সার্ভিসে সংযোগ করা যাচ্ছে না। Safari-তে ফাইলটি খুলুন, ইন্টারনেট সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন।");
