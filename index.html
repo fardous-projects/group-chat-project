@@ -303,7 +303,7 @@ form button{min-width:72px}
 .m.me{border-radius:17px 17px 5px 17px;background:var(--me);border-color:transparent}
 .m small{font-size:10px;margin-bottom:3px;color:var(--mut)}.m span{font-size:14px;white-space:pre-wrap}
 .chat-composer{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd)}
-.chat-composer textarea{flex:1;min-width:0;min-height:44px;max-height:112px;resize:none;border:1px solid var(--bd);border-radius:17px;padding:11px 14px;background:var(--bg);color:var(--tx);font:inherit;line-height:1.4;outline:none}
+.chat-composer .chat-plus{flex:none;width:44px;min-width:44px;height:44px;border-radius:50%;font-size:25px;line-height:1;padding:0;background:var(--bg);color:var(--pri);border:1px solid var(--bd);box-shadow:none}.chat-composer textarea{flex:1;min-width:0;min-height:44px;max-height:112px;resize:none;border:1px solid var(--bd);border-radius:17px;padding:11px 14px;background:var(--bg);color:var(--tx);font:inherit;line-height:1.4;outline:none}
 .chat-composer textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(8,125,118,.09)}
 .chat-composer button{min-width:48px;width:48px;height:46px;padding:0;border-radius:15px;font-size:19px}
 .chat-empty{margin:auto;text-align:center;color:var(--mut);padding:30px 18px;font-size:13px}
@@ -410,6 +410,7 @@ form button{min-width:72px}
 .v24-filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 12px 9px;background:var(--card)}
 .v24-filter-row select,.v24-filter-row input{width:100%;min-width:0;min-height:40px;padding:8px 10px;font-size:12px}
 .v24-tools{display:flex;gap:7px;flex-wrap:wrap;padding:0 12px 10px;background:var(--card)}
+.chat-attach-menu{display:flex;gap:8px;padding:9px 12px;background:var(--card);border-top:1px solid var(--bd)}.chat-attach-menu[hidden]{display:none}.chat-attach-menu button{flex:1;min-height:42px;padding:8px 10px;font-size:12px;text-align:left}.chat-attach-menu button:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
 .v24-tools button{min-height:36px;padding:7px 11px;font-size:12px}
 .v24-panel{margin:0 10px 10px;padding:13px;border:1px solid var(--bd);border-radius:14px;background:var(--card);max-height:42vh;overflow:auto}
 .v24-panel h3{font-size:15px;margin:0 0 5px}.v24-muted{font-size:12px;color:var(--mut);margin:0 0 10px}
@@ -503,7 +504,7 @@ textarea{font-family:inherit;color:var(--tx)}
 }
 
  .lang-switch{white-space:nowrap;font-size:12px;padding:7px 10px!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important}
-.global-lang-switch{position:fixed;z-index:9999;left:12px;right:auto;top:calc(env(safe-area-inset-top) + 10px);box-shadow:0 3px 12px rgba(0,0,0,.2)}
+.global-lang-switch{position:fixed;z-index:9999;left:12px;right:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 76px);box-shadow:0 3px 12px rgba(0,0,0,.2)}
 .startup-screen{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 22px;background:var(--card);color:var(--tx)}
 .startup-mark{font-size:54px;line-height:1;margin-bottom:18px}.startup-screen h1{margin:0;color:var(--pri);font-size:26px}.startup-subtitle{color:var(--mut);line-height:1.7;margin:10px 0 26px}
 .startup-state{display:flex;align-items:center;justify-content:center;gap:11px;padding:14px 18px;border:1px solid var(--bd);border-radius:14px;max-width:100%;font-size:14px}
@@ -511,7 +512,7 @@ textarea{font-family:inherit;color:var(--tx)}
 .startup-hint{font-size:12px;color:var(--mut);margin-top:14px}.startup-error{max-width:440px;width:100%;margin-top:18px;padding:16px;border:1px solid #e8b4b4;border-radius:14px;background:#fff5f5;color:#7f1d1d;text-align:left}.startup-error button{width:100%;margin-top:12px}
 @media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}
 </style>
-<!-- V2.5.28: move floating language switch to the opposite side of the logout control to prevent overlap. -->
+<!-- V2.6.3: position the floating language switch above the bottom navigation to avoid header/back-button overlap. -->
 </head>
 <body>
 <div id="app">
@@ -868,6 +869,7 @@ const EN = {
   '📌 পিন': '📌 Pinned',
   '🖼️ মিডিয়া': '🖼️ Media',
   '📎 ফাইল শেয়ার': '📎 Share files',
+  'মিডিয়া ও ফাইল অপশন': 'Media and file options',
   'গ্রুপ মিডিয়া গ্যালারি': 'Group media gallery',
   'এই সেশনে নির্বাচিত ছবি ও ভিডিও এখানে দেখা যাবে।': 'Selected images and videos in this session will appear here.',
   'ফাইল শেয়ারিং': 'File sharing',
@@ -1465,9 +1467,18 @@ function setLanguage(next) {
     // Continue the language switch for this page even if browser storage is unavailable.
     console.warn("Language preference could not be saved:", error);
   }
-  // Re-render the current route using the active language by reloading this app.
-  // URL parameters (including password-reset tokens) are preserved by reload().
-  location.reload();
+  // Update only known system-generated labels in place. Do not reload or
+  // rebuild the active route: this preserves the current screen and chat state.
+  document.querySelectorAll("[data-gc-i18n]").forEach(node => {
+    const source = node.getAttribute("data-gc-i18n");
+    node.textContent = uiLanguage === "en" ? translateText(source) : source;
+  });
+  applyLanguage(document);
+  const switcher = document.querySelector(".global-lang-switch");
+  if (switcher) {
+    switcher.textContent = uiLanguage === "bn" ? "🇬🇧 English" : "🇧🇩 বাংলা";
+    switcher.title = uiLanguage === "bn" ? "Switch language to English" : "Change language to Bengali";
+  }
 }
 function languageControl() {
   return el("button", { className:"alt lang-switch", type:"button", textContent:uiLanguage === "bn" ? "🇬🇧 English" : "🇧🇩 বাংলা", title:uiLanguage === "bn" ? "Switch language to English" : "Change language to Bengali", onclick:()=>setLanguage(uiLanguage === "bn" ? "en" : "bn") });
@@ -1589,6 +1600,11 @@ function el(tag, props = {}, ...kids) {
     if (typeof domProps["aria-label"] === "string") domProps["aria-label"] = translateText(domProps["aria-label"]);
   }
   const e = Object.assign(document.createElement(tag), domProps);
+  // Keep the original system label so the language can change without a reload.
+  // Never mark explicitly preserved user-generated text as translatable.
+  if (!preserveDynamicText && kids.length === 0 && typeof props.textContent === "string") {
+    e.setAttribute("data-gc-i18n", props.textContent);
+  }
   kids.forEach(k => e.append(k));
   return e;
 }
@@ -1964,12 +1980,18 @@ async function personalChatView(person, existingConversationId = null) {
   const send = el("button", { type:"submit", textContent:"➤", "aria-label":"মেসেজ পাঠান" });
   const form = el("form", { className:"chat-composer", style:"display:flex;gap:8px;align-items:flex-end;margin-top:12px" }, input, send);
   const status = el("small", { className:"muted", textContent:"Conversation লোড হচ্ছে…" });
-  pane.append(status, box, form);
+  const management = el("div", { className:"member-actions", style:"display:flex;flex-wrap:wrap;gap:8px;margin:10px 0" });
+  const clearBtn = el("button", { className:"alt", type:"button", textContent:"🧹 Clear for Me" });
+  const deleteBtn = el("button", { type:"button", textContent:"🗑 Delete for Everyone", style:"background:var(--danger);color:#fff" });
+  management.append(clearBtn, deleteBtn);
+  pane.append(status, management, box, form);
   app.replaceChildren(header(person.name || "ব্যক্তিগত চ্যাট", el("button", { textContent:"←", onclick:friendsView }), el("span", { className:"inline", style:"align-items:center" }, noticeButton())), pane);
 
   let conversationId = existingConversationId;
   let messages = [];
+  let clearedAt = null;
   let loading = true;
+  let managing = false;
   const render = () => {
     box.replaceChildren();
     if (!messages.length) {
@@ -1985,7 +2007,15 @@ async function personalChatView(person, existingConversationId = null) {
     box.scrollTop=box.scrollHeight;
   };
   const loadHistory = async () => {
-    const { data, error } = await sb.from("personal_messages").select("id,conversation_id,sender_id,body,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(300);
+    // Respect this user's Clear for Me timestamp without deleting shared messages.
+    const { data:state, error:stateError } = await sb.from("personal_conversation_user_state")
+      .select("cleared_at").eq("conversation_id",conversationId).eq("user_id",me.id).maybeSingle();
+    if (stateError) throw stateError;
+    clearedAt = state?.cleared_at || null;
+    let query = sb.from("personal_messages").select("id,conversation_id,sender_id,body,created_at")
+      .eq("conversation_id",conversationId);
+    if (clearedAt) query = query.gt("created_at",clearedAt);
+    const { data, error } = await query.order("created_at",{ascending:true}).limit(300);
     if (error) throw error;
     messages = data || [];
     render();
@@ -2024,6 +2054,37 @@ async function personalChatView(person, existingConversationId = null) {
     send.disabled=true;
     return;
   } finally { loading=false; }
+  clearBtn.onclick = async () => {
+    if (managing || loading) return;
+    if (!confirm("শুধু আপনার কাছে এই Conversation-এর আগের সব মেসেজ Clear করবেন? অন্য ব্যক্তির কাছে মেসেজগুলো অক্ষত থাকবে।")) return;
+    managing = true; clearBtn.disabled = true; deleteBtn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc("gc_clear_personal_conversation_for_me", { p_conversation_id:conversationId });
+      if (error) throw error;
+      if (data !== true) throw new Error("Clear for Me সম্পন্ন হয়েছে কি না নিশ্চিত হওয়া যায়নি।");
+      await loadHistory();
+      status.textContent = "আপনার জন্য পুরোনো মেসেজ Clear করা হয়েছে। নতুন মেসেজ এলে এখানে দেখা যাবে।";
+      showAlert("Clear for Me সফল হয়েছে। অন্য ব্যক্তির মেসেজ অক্ষত আছে।");
+    } catch (error) { showAlert("Clear for Me করা যায়নি: "+(error?.message||"অজানা সমস্যা")); }
+    finally { managing=false; clearBtn.disabled=false; deleteBtn.disabled=false; }
+  };
+  deleteBtn.onclick = async () => {
+    if (managing || loading) return;
+    if (!confirm("সতর্কতা: এই Conversation এবং এর সব মেসেজ উভয় পক্ষের কাছ থেকে স্থায়ীভাবে মুছে যাবে। আপনার Account ও Friendship অক্ষত থাকবে। আপনি কি এগোতে চান?")) return;
+    if (!confirm("শেষ নিশ্চিতকরণ: Delete for Everyone কার্যকর হলে Conversation ফিরিয়ে আনা যাবে না। নিশ্চিত হলে OK চাপুন।")) return;
+    managing = true; clearBtn.disabled = true; deleteBtn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc("gc_delete_personal_conversation_for_everyone", {
+        p_conversation_id:conversationId, p_confirmation:"DELETE FOR EVERYONE"
+      });
+      if (error) throw error;
+      if (data !== true) throw new Error("Delete for Everyone সম্পন্ন হয়েছে কি না নিশ্চিত হওয়া যায়নি।");
+      if (personalChatChannel) { await sb.removeChannel(personalChatChannel); personalChatChannel = null; }
+      showAlert("Conversation উভয় পক্ষের জন্য মুছে ফেলা হয়েছে। Account ও Friendship অক্ষত আছে।");
+      await friendsView();
+    } catch (error) { showAlert("Delete for Everyone করা যায়নি: "+(error?.message||"অজানা সমস্যা")); }
+    finally { managing=false; clearBtn.disabled=false; deleteBtn.disabled=false; }
+  };
   form.onsubmit = async e => {
     e.preventDefault();
     const body=input.value.trim();
@@ -2591,7 +2652,9 @@ async function chatView(g) {
   const mediaBtn = el("button", { className:"line", type:"button", textContent:"🖼️ মিডিয়া" });
   const filesBtn = el("button", { className:"line", type:"button", textContent:"📎 ফাইল শেয়ার" });
   const searchBar = el("div", { className:"chat-advanced-tools" }, searchInput, pinnedBtn);
-  const actionBar = el("div", { className:"v24-tools" }, mediaBtn, filesBtn);
+  // Media and file actions are grouped under the composer + button to keep the chat header clean.
+  const attachMenu = el("div", { className:"chat-attach-menu", hidden:true, role:"group", "aria-label":"মিডিয়া ও ফাইল অপশন" }, mediaBtn, filesBtn);
+  mediaBtn.className = "line"; filesBtn.className = "line";
   const mediaPanel = el("section", { className:"v24-panel", style:"display:none" }, el("h3",{textContent:"গ্রুপ মিডিয়া গ্যালারি"}), el("p",{className:"v24-muted",textContent:"এই সেশনে নির্বাচিত ছবি ও ভিডিও এখানে দেখা যাবে।"}));
   const filePanel = el("section", { className:"v24-panel", style:"display:none" }, el("h3",{textContent:"ফাইল শেয়ারিং"}), el("p",{className:"v24-muted",textContent:"ফাইল বেছে নিন—এখানে শুধু স্থানীয় প্রিভিউ তৈরি হবে, সার্ভারে আপলোড বা অন্য সদস্যকে পাঠানো হবে না।"}));
   const fileInput = el("input", { type:"file", multiple:true, accept:"image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" });
@@ -2603,11 +2666,13 @@ async function chatView(g) {
   const replyPreview = el("div", { className:"reply-preview" });
   const composerInput = el("textarea", { placeholder: "মেসেজ লিখুন…", rows: "1", autocomplete: "off", "aria-label": "মেসেজ লিখুন" });
   const send = el("button", { type: "submit", textContent: "➤", "aria-label": "মেসেজ পাঠান" });
-  const form = el("form", { className: "chat-composer" }, composerInput, send);
+  const plusBtn = el("button", { className:"chat-plus", type:"button", textContent:"＋", "aria-label":"মিডিয়া ও ফাইল অপশন", "aria-expanded":"false" });
+  const form = el("form", { className: "chat-composer" }, plusBtn, composerInput, send);
+  plusBtn.onclick = () => { const open = attachMenu.hidden; attachMenu.hidden = !open; plusBtn.setAttribute("aria-expanded", String(open)); };
   const shell = el("div", { className: "chat-shell" },
     el("div", { className: "chat-context", textContent: "এই গ্রুপের সদস্যদের সঙ্গে কথা বলুন" }),
     el("div", { className:"chat-toolbar" }, el("span", { textContent:"সাম্প্রতিক ২০০টি মেসেজ" }), el("span", { className:"chat-status", textContent: READY ? "লাইভ সংযোগ" : "ডেমো প্রিভিউ" })),
-    searchBar, filterRow, resultCount, actionBar, mediaPanel, filePanel, box, replyPreview, form,
+    searchBar, filterRow, resultCount, attachMenu, mediaPanel, filePanel, box, replyPreview, form,
     el("div", { className:"chat-feature-note", textContent:"V2.4.0 · Advanced Search, Media Gallery ও File Sharing Preview" }));
   let messages = [], replyTo = null, pinnedId = null;
   const localSharedFiles = [];
@@ -2638,7 +2703,8 @@ async function chatView(g) {
     renderLocalFiles();fileInput.value="";
   });
   const togglePanel = (which) => {const show=which.style.display==="none";mediaPanel.style.display="none";filePanel.style.display="none";which.style.display=show?"block":"none";};
-  mediaBtn.onclick=()=>togglePanel(mediaPanel);filesBtn.onclick=()=>togglePanel(filePanel);
+  mediaBtn.onclick=()=>{togglePanel(mediaPanel);attachMenu.hidden=true;plusBtn.setAttribute("aria-expanded","false");};
+  filesBtn.onclick=()=>{togglePanel(filePanel);attachMenu.hidden=true;plusBtn.setAttribute("aria-expanded","false");};
   const localReactions = Object.create(null);
   const clearReply = () => { replyTo = null; replyPreview.className="reply-preview"; replyPreview.replaceChildren(); };
   const setReply = m => {
@@ -3387,7 +3453,7 @@ window.runBilingualSelfTests = function () {
     check("Storage read is protected against browser storage errors", languageReaderSource.includes("try") && languageReaderSource.includes("catch"));
     const languageSetterSource = setLanguage.toString();
     check("Language preference write is protected against storage errors", languageSetterSource.includes("localStorage.setItem") && languageSetterSource.includes("catch"));
-    check("Language switch reloads the current page", languageSetterSource.includes("location.reload()"));
+    check("Language switch updates the current screen without reload", languageSetterSource.includes("data-gc-i18n") && !languageSetterSource.includes("location.reload()"));
     check("Language switch does not construct or replace the current URL", !/location\.(href|search|hash)\s*=/.test(languageSetterSource));
     check("Language switch accepts only Bengali or English", languageSetterSource.includes('next === "en" ? "en" : "bn"'));
 
